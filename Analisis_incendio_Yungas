@@ -1,0 +1,1243 @@
+0. Librerías y parámetros
+
+library("MASS")
+library("readr")
+library("dplyr")
+library("tidyr")
+library("ggplot2")
+library("cowplot")
+library("mgcv")
+library("nlme")
+
+select <- dplyr::select   # MASS también tiene una función select()
+
+  # 0.1. Datos y escenario
+
+RUTA_DATOS <- "indices_acusticos_opticos_S2H_v3.csv"
+
+ESCENARIO  <- params$escenario
+ESCENARIOS <- c("principal", "sin_incompletos", "sin_no_verificados", "estricto")
+
+if (!ESCENARIO %in% ESCENARIOS) {
+  stop("ESCENARIO debe ser uno de: ", paste(ESCENARIOS, collapse = ", "))
+}
+
+SELECCION <- params$seleccion
+
+RUTA_SALIDA <- paste0(if (ESCENARIO == "principal") "resultados" else paste0("resultados_", ESCENARIO),
+                      if (SELECCION == "auto") "" else paste0("_", SELECCION))
+
+RUTA_SEL <- "seleccion"
+
+dir.create(RUTA_SALIDA, showWarnings = FALSE, recursive = TRUE)
+dir.create(RUTA_SEL, showWarnings = FALSE)
+
+
+  # 0.2. Umbrales
+
+UMBRAL          <- 0.7                       # |r| máximo dentro de cada familia
+AOT_MAX         <- 0.3                       # umbral de bruma para ópticos (8/11/2023)
+MIN_GRABACIONES <- 72                        # mitad de las 144 grabaciones de un día
+FECHA_ORIGEN    <- as.Date("2022-12-23")     # primera fecha de la serie
+
+
+  # 0.3. Índices, tipos de bosque y colores
+
+OPTICOS_TODOS   <- c("NDVI", "NBR", "NDMI", "EVI", "SATVI", "TCB", "TCG", "TCW", "TCA")
+ACUSTICOS_TODOS <- c("Ht", "Hf", "ACI", "NDSI", "BI", "ADI", "AEI", "ROItotal")
+
+TIPOS          <- c("NF", "SBF", "BF")
+TIPO_ETIQUETAS <- c(NF = "Unburned", SBF = "Semi-burned", BF = "Burned")
+COLORES_TIPO   <- c(NF = "#228B22", SBF = "#E69F00", BF = "#DC143C")
+
+
+  # 0.4. Periodos para resumir diferencias y sombrear figuras
+  # (límites de calendario; verificar con precipitación local antes de llamarlos estaciones)
+
+PERIODOS <- tribble(
+  ~periodo,                 ~inicio,       ~fin,
+  "Dic-Ene (posfuego)",     "2022-12-23",  "2023-01-31",
+  "Feb-Mar",                "2023-02-01",  "2023-03-31",
+  "May-Ago",                "2023-05-01",  "2023-08-31",
+  "Sep-Nov",                "2023-09-01",  "2023-11-18"
+)
+
+PERIODOS$inicio <- as.Date(PERIODOS$inicio)
+PERIODOS$fin    <- as.Date(PERIODOS$fin)
+
+
+  # 0.5. Celdas acústicas a excluir a mano (sitio, fecha AAAA-MM-DD, "todas" o columnas
+  # separadas por coma). Vacía con la v3: las copias entre sitios se corrigieron desde
+  # los archivos crudos.
+
+EXCLUSIONES_ACUSTICAS <- tibble(sitio = character(),
+                                fecha = character(),
+                                columnas = character())
+
+cat("Escenario:", ESCENARIO, "| Selección:", SELECCION, "| Salidas en:", RUTA_SALIDA, "\n")
+1. Selección de índices no redundantes
+Dentro de cada familia (ópticos, acústicos), si dos índices tienen |r| > 0,7 se descarta uno, con el algoritmo de caret::findCorrelation(exact = TRUE): se recorren los pares de mayor a menor correlación media y, en cada par que supera el umbral, se descarta el índice con mayor correlación absoluta media con los índices que siguen retenidos. Se aplica a Pearson y se verifica con Spearman. Los pares óptico-acústico se informan pero no se usan para descartar.
+
+
+  # 1.1. Datos: todos los sitios y fechas; ópticos sin fechas con bruma
+
+datos_sel <- read_csv(RUTA_DATOS, show_col_types = FALSE)
+
+datos_sel[!is.na(datos_sel$AOT) & datos_sel$AOT > AOT_MAX, OPTICOS_TODOS] <- NA
+
+X_sel <- as.data.frame(datos_sel[, c(OPTICOS_TODOS, ACUSTICOS_TODOS)])
+
+  # 1.2. Función equivalente a caret::findCorrelation(exact = TRUE)
+
+find_correlation <- function(cm, corte) {
+
+  a <- abs(cm)
+  diag(a) <- NA
+
+  orden <- names(sort(colMeans(a, na.rm = TRUE), decreasing = TRUE))
+
+  borrar   <- character(0)
+  registro <- list()
+
+  for (i in seq_along(orden)) {
+
+    x <- orden[i]
+    if (x %in% borrar) next
+
+    for (y in orden[-seq_len(i)]) {
+
+      if (x %in% borrar) break
+      if (y %in% borrar) next
+
+      if (a[x, y] > corte) {
+
+        quedan <- setdiff(orden, borrar)
+        mx <- mean(a[x, setdiff(quedan, x)], na.rm = TRUE)
+        my <- mean(a[y, setdiff(quedan, y)], na.rm = TRUE)
+        sale <- if (mx > my) x else y
+
+        borrar <- c(borrar, sale)
+
+        registro[[length(registro) + 1]] <- data.frame(indice_a = x,
+                                                       indice_b = y,
+                                                       r_abs = a[x, y],
+                                                       media_abs_a = mx,
+                                                       media_abs_b = my,
+                                                       descartado = sale)
+      }
+    }
+  }
+
+  list(borrar = borrar, log = bind_rows(registro))
+}
+
+  # 1.3. Matrices de correlación y selección por método
+
+cor_mats  <- vector("list")
+seleccion <- vector("list")
+
+metodos <- c("pearson", "spearman")
+
+for (i in 1:length(metodos)) {
+
+  m  <- metodos[i]
+  cm <- cor(X_sel, use = "pairwise.complete.obs", method = m)
+
+  write_csv(data.frame(indice = rownames(cm), as.data.frame(cm), check.names = FALSE),
+            file.path(RUTA_SEL, paste0("matriz_", m, ".csv")))
+
+  fo <- find_correlation(cm[OPTICOS_TODOS, OPTICOS_TODOS], UMBRAL)
+  fa <- find_correlation(cm[ACUSTICOS_TODOS, ACUSTICOS_TODOS], UMBRAL)
+
+  cor_mats[[m]] <- cm
+
+  seleccion[[m]] <- list(opt = setdiff(OPTICOS_TODOS, fo$borrar),
+                         ac  = setdiff(ACUSTICOS_TODOS, fa$borrar),
+                         log = bind_rows(fo$log, fa$log) %>% mutate(metodo = m))
+}
+
+cmp <- cor_mats$pearson
+cms <- cor_mats$spearman
+
+
+  # 1.4. Pares por encima del umbral (todas las combinaciones)
+
+todos_ind <- colnames(cmp)
+lista_pares <- vector("list")
+
+for (i in 1:(length(todos_ind) - 1)) {
+
+  for (j in todos_ind[-seq_len(i)]) {
+
+    a_i <- todos_ind[i]
+
+    familia <- ifelse(a_i %in% OPTICOS_TODOS & j %in% OPTICOS_TODOS, "optico-optico",
+                      ifelse(a_i %in% ACUSTICOS_TODOS & j %in% ACUSTICOS_TODOS, "acustico-acustico",
+                             "optico-acustico"))
+
+    lista_pares[[length(lista_pares) + 1]] <- data.frame(indice_a = a_i,
+                                                         indice_b = j,
+                                                         familia = familia,
+                                                         r_pearson = cmp[a_i, j],
+                                                         r_spearman = cms[a_i, j])
+  }
+}
+
+pares_umbral <- bind_rows(lista_pares) %>%
+  filter(abs(r_pearson) > UMBRAL | abs(r_spearman) > UMBRAL) %>%
+  arrange(desc(abs(r_pearson)))
+
+write_csv(pares_umbral, file.path(RUTA_SEL, "pares_mayores_umbral.csv"))
+
+
+  # 1.5. Tabla de índices retenidos (criterio Pearson)
+
+coinciden <- identical(seleccion$pearson$opt, seleccion$spearman$opt) &&
+  identical(seleccion$pearson$ac, seleccion$spearman$ac)
+
+tabla_sel <- data.frame(indice = c(OPTICOS_TODOS, ACUSTICOS_TODOS),
+                        familia = c(rep("optico", length(OPTICOS_TODOS)),
+                                    rep("acustico", length(ACUSTICOS_TODOS))))
+
+tabla_sel$retenido <- tabla_sel$indice %in% c(seleccion$pearson$opt, seleccion$pearson$ac)
+tabla_sel$max_abs_r_misma_familia <- NA
+tabla_sel$indice_mas_correlacionado <- NA
+
+for (i in 1:nrow(tabla_sel)) {
+
+  x <- tabla_sel$indice[i]
+  f <- if (x %in% OPTICOS_TODOS) OPTICOS_TODOS else ACUSTICOS_TODOS
+  o <- setdiff(f, x)
+
+  tabla_sel$max_abs_r_misma_familia[i] <- max(abs(cmp[x, o]), na.rm = TRUE)
+  tabla_sel$indice_mas_correlacionado[i] <- o[which.max(abs(cmp[x, o]))]
+}
+
+write_csv(tabla_sel, file.path(RUTA_SEL, "indices_seleccionados.csv"))
+write_csv(bind_rows(seleccion$pearson$log, seleccion$spearman$log),
+          file.path(RUTA_SEL, "registro_descartes.csv"))
+
+cat("Ópticos retenidos:", paste(seleccion$pearson$opt, collapse = ", "), "\n")
+cat("Acústicos retenidos:", paste(seleccion$pearson$ac, collapse = ", "), "\n")
+cat("Pearson y Spearman dan la misma selección:", coinciden, "\n")
+cat("Pares óptico-acústico con |r| >", UMBRAL, ":", sum(pares_umbral$familia == "optico-acustico"), "\n")
+
+  # 1.6. Figura: matriz de Pearson con índices retenidos marcados (*)
+
+orden_ind <- c(OPTICOS_TODOS, ACUSTICOS_TODOS)
+
+fd <- as.data.frame(as.table(cmp))
+names(fd) <- c("a", "b", "r")
+
+fd$a <- factor(fd$a, levels = orden_ind)
+fd$b <- factor(fd$b, levels = rev(orden_ind))
+fd$supera <- abs(fd$r) > UMBRAL & fd$a != fd$b
+
+retenidos <- tabla_sel$indice[tabla_sel$retenido]
+etiqueta  <- function(x) ifelse(x %in% retenidos, paste0(x, " *"), x)
+
+figura_correlacion <-
+
+  ggplot(data = fd, aes(x = a, y = b, fill = r)) +
+
+  geom_tile(color = "white", linewidth = 0.4) +
+
+  geom_text(aes(label = sprintf("%.2f", r), fontface = ifelse(supera, "bold", "plain")), size = 2.3) +
+
+  geom_tile(data = fd %>% filter(supera), color = "black", fill = NA, linewidth = 0.5) +
+
+  geom_vline(xintercept = length(OPTICOS_TODOS) + 0.5, linewidth = 0.6) +
+
+  geom_hline(yintercept = length(ACUSTICOS_TODOS) + 0.5, linewidth = 0.6) +
+
+  scale_fill_gradient2(low = "#2166AC", mid = "white", high = "#B2182B",
+                       midpoint = 0, limits = c(-1, 1), name = "r") +
+
+  scale_x_discrete(labels = etiqueta) +
+
+  scale_y_discrete(labels = etiqueta) +
+
+  labs(x = NULL,
+       y = NULL,
+       caption = paste0("Pearson correlation, all sites and dates (optical indices without the hazy date 8/11/2023). ",
+                        "Framed: |r| > ", UMBRAL, ". * retained index.")) +
+
+  theme_minimal(base_size = 9) +
+
+  theme(panel.grid = element_blank(),
+        axis.text.x = element_text(angle = 45, hjust = 1),
+        plot.caption = element_text(hjust = 0, size = 7))
+
+figura_correlacion
+
+ggsave(file.path(RUTA_SEL, "Figura_correlacion_indices.png"), figura_correlacion,
+       width = 19, height = 17, units = "cm", dpi = 300, bg = "white")
+2. Preparación de los datos
+Ópticos: Sentinel-2 armonizado. Acústicos: media diaria por sitio desde indices_alfa.csv, salvo NF 14/10 y 18/11/2023, SEMI 27/1 y NF 16/2/2023, que conservan el valor de la tabla de M. Boullhesen (columnas fuente_acustica y n_grabaciones). El tiempo es común para todos los sitios: días desde el 23/12/2022.
+
+
+  # 2.1. Índices usados en los GAM y las CCF
+
+if (SELECCION == "todos") {
+
+  OPTICOS   <- OPTICOS_TODOS
+  ACUSTICOS <- ACUSTICOS_TODOS
+
+} else {
+
+  OPTICOS   <- intersect(OPTICOS_TODOS, tabla_sel$indice[tabla_sel$retenido & tabla_sel$familia == "optico"])
+  ACUSTICOS <- intersect(ACUSTICOS_TODOS, tabla_sel$indice[tabla_sel$retenido & tabla_sel$familia == "acustico"])
+
+  if (SELECCION == "alt_NBR") OPTICOS <- sub("^NDVI$", "NBR", OPTICOS)
+}
+
+cat("Índices ópticos usados:", paste(OPTICOS, collapse = ", "), "\n")
+cat("Índices acústicos usados:", paste(ACUSTICOS, collapse = ", "), "\n")
+
+  # 2.2. Función de control: pares de sitios con valores idénticos en la misma fecha
+
+detectar_coincidencias <- function(d, columnas = ACUSTICOS) {
+
+  out <- list()
+
+  for (f in unique(d$fecha)) {
+
+    g <- d[d$fecha == f, c("sitio", columnas)]
+    if (nrow(g) < 2) next
+
+    for (i in 1:(nrow(g) - 1)) {
+      for (j in (i + 1):nrow(g)) {
+
+        a <- unlist(g[i, columnas])
+        b <- unlist(g[j, columnas])
+        iguales <- columnas[!is.na(a) & !is.na(b) & abs(a - b) < 1e-9]
+
+        if (length(iguales)) {
+          out[[length(out) + 1]] <- data.frame(fecha = as.Date(f, origin = "1970-01-01"),
+                                               sitio_a = g$sitio[i],
+                                               sitio_b = g$sitio[j],
+                                               columnas = paste(iguales, collapse = ","))
+        }
+      }
+    }
+  }
+
+  if (length(out)) do.call(rbind, out) else NULL
+}
+
+  # 2.3. Lectura y controles
+
+d <- read_csv(RUTA_DATOS, show_col_types = FALSE, locale = locale(encoding = "UTF-8"))
+
+faltan <- setdiff(c("sitio", "categoria", "fecha", OPTICOS_TODOS, ACUSTICOS_TODOS, "AOT",
+                    "fuente_acustica", "n_grabaciones"), names(d))
+
+if (length(faltan)) stop("Faltan columnas: ", paste(faltan, collapse = ", "))
+
+d <- d %>%
+  mutate(sitio = toupper(trimws(sitio)),
+         fecha = as.Date(as.character(fecha), format = "%Y-%m-%d"),
+         tipo  = recode(categoria, "No_quemado" = "NF", "Semi-quemado" = "SBF", "Quemado" = "BF"),
+         tipo  = factor(tipo, levels = TIPOS),
+         sitio = factor(sitio),
+         dias  = as.numeric(fecha - FECHA_ORIGEN))
+
+if (any(is.na(d$fecha))) stop("Hay fechas que no se pudieron leer en formato AAAA-MM-DD")
+
+if (any(is.na(d$tipo))) {
+  stop("Hay categorías no reconocidas: ", paste(unique(d$categoria[is.na(d$tipo)]), collapse = ", "))
+}
+
+duplicados <- d %>% count(sitio, fecha) %>% filter(n > 1)
+
+if (nrow(duplicados)) {
+  print(duplicados)
+  stop("Hay filas duplicadas sitio-fecha")
+}
+
+
+  # 2.4. Ópticos: excluir bruma
+
+d_opt <- d %>% filter(is.na(AOT) | AOT <= AOT_MAX)
+
+
+  # 2.5. Acústicos: exclusiones manuales y escenarios de sensibilidad
+
+d_ac <- d
+
+for (k in seq_len(nrow(EXCLUSIONES_ACUSTICAS))) {
+
+  e <- EXCLUSIONES_ACUSTICAS[k, ]
+  fila <- d_ac$sitio == e$sitio & d_ac$fecha == as.Date(e$fecha)
+  cols <- if (e$columnas == "todas") ACUSTICOS else strsplit(e$columnas, ",")[[1]]
+
+  d_ac[fila, cols] <- NA
+}
+
+if (ESCENARIO %in% c("sin_incompletos", "estricto")) {
+
+  fila <- !is.na(d_ac$n_grabaciones) & d_ac$n_grabaciones < MIN_GRABACIONES
+  cat("Escenario", ESCENARIO, ": acústicos NA en", sum(fila), "sitio-fecha con <", MIN_GRABACIONES, "grabaciones\n")
+
+  d_ac[fila, ACUSTICOS] <- NA
+}
+
+if (ESCENARIO %in% c("sin_no_verificados", "estricto")) {
+
+  fila <- d_ac$fuente_acustica %in% "tabla_actual"
+  cat("Escenario", ESCENARIO, ": acústicos NA en", sum(fila), "sitio-fecha sin archivo crudo verificable\n")
+
+  d_ac[fila, ACUSTICOS] <- NA
+}
+
+cat("Fuente acústica:\n")
+print(table(d_ac$fuente_acustica, useNA = "ifany"))
+
+
+  # 2.6. Control de coincidencias entre sitios
+
+resto <- detectar_coincidencias(as.data.frame(d_ac))
+
+if (!is.null(resto)) {
+  warning("Quedan coincidencias acústicas entre sitios no incluidas en EXCLUSIONES_ACUSTICAS")
+  print(resto)
+}
+
+
+  # 2.7. Resumen y guardado
+
+cat("Filas:", nrow(d), "| ópticos válidos:", nrow(d_opt), "| sitios:", nlevels(d$sitio),
+    "| fechas:", length(unique(d$fecha)), "\n")
+
+print(table(d$tipo, format(d$fecha, "%Y-%m")))
+
+DATOS <- list(todo = d,
+              opticos = d_opt,
+              acusticos = d_ac)
+
+saveRDS(DATOS, file.path(RUTA_SALIDA, "datos_preparados.rds"))
+3. Trayectorias temporales: modelos GAMM
+Modelo por índice:
+
+gamm(y ~ tipo + s(dias, by = tipo, k = 8), random = list(sitio = ~1), correlation = corCAR1(form = ~ dias | sitio))
+
+Efecto aleatorio de sitio (3 sitios por tipo con medidas repetidas) y corCAR1 para la autocorrelación temporal con fechas irregulares.
+p_trayectoria: curvas distintas por tipo vs. curva común (ambos con efecto de tipo).
+p_nivel: efecto de tipo vs. sin tipo (con curva común).
+Razón de verosimilitud con ajustes por ML; FDR de Benjamini-Hochberg por familia.
+Diferencia media respecto de NF por periodo, con IC 95 %.
+
+K <- 8   # base por curva; hay 30 fechas
+
+CONTROL <- lmeControl(opts = "optim", maxIter = 200, msMaxIter = 200, niterEM = 50)
+
+
+  # 3.1. Ajuste de un índice
+
+ajustar_indice <- function(dat, v) {
+
+  x <- dat %>%
+    select(sitio, tipo, fecha, dias, y = all_of(v)) %>%
+    filter(!is.na(y)) %>%
+    arrange(sitio, dias) %>%
+    mutate(sitio = droplevels(sitio))
+
+  ajustar <- function(f, metodo, cor) {
+    tryCatch(gamm(f,
+                  data = x,
+                  method = metodo,
+                  random = list(sitio = ~1),
+                  correlation = if (cor) corCAR1(form = ~ dias | sitio) else NULL,
+                  control = CONTROL),
+             error = function(e) NULL)
+  }
+
+  f1 <- y ~ tipo + s(dias, by = tipo, k = K)   # curvas por tipo
+  f0 <- y ~ tipo + s(dias, k = K)              # curva común
+  fn <- y ~ s(dias, k = K)                     # sin efecto de tipo
+
+  cor <- TRUE
+  m1 <- ajustar(f1, "ML", TRUE)
+  m0 <- ajustar(f0, "ML", TRUE)
+  mn <- ajustar(fn, "ML", TRUE)
+
+  if (is.null(m1) || is.null(m0) || is.null(mn)) {
+    cor <- FALSE
+    m1 <- ajustar(f1, "ML", FALSE)
+    m0 <- ajustar(f0, "ML", FALSE)
+    mn <- ajustar(fn, "ML", FALSE)
+  }
+
+  # Modelo para estimación y gráficos: REML con la misma estructura
+  mr <- ajustar(f1, "REML", cor)
+  if (is.null(mr)) mr <- m1
+
+  lr <- function(a, b) anova(a$lme, b$lme)$`p-value`[2]
+
+  list(indice = v,
+       datos = x,
+       modelo = mr,
+       con_CAR1 = cor,
+       phi = if (cor) coef(mr$lme$modelStruct$corStruct, unconstrained = FALSE) else NA,
+       R2_adj = summary(mr$gam)$r.sq,
+       p_trayectoria = lr(m0, m1),
+       p_nivel = lr(mn, m0),
+       rango = x %>% group_by(tipo) %>% summarise(dmin = min(dias), dmax = max(dias), .groups = "drop"))
+}
+
+
+  # 3.2. Diferencia media (tipo - NF) dentro de un periodo, con IC 95 %
+
+diferencia_periodo <- function(res, tt, ini, fin) {
+
+  dd <- seq(as.numeric(ini - FECHA_ORIGEN), as.numeric(fin - FECHA_ORIGEN), by = 1)
+
+  r <- res$rango
+  lim <- c(max(r$dmin[r$tipo %in% c(tt, "NF")]), min(r$dmax[r$tipo %in% c(tt, "NF")]))
+  dd <- dd[dd >= lim[1] & dd <= lim[2]]
+
+  if (length(dd) < 2) return(c(est = NA, lo = NA, hi = NA))
+
+  g  <- res$modelo$gam
+  X1 <- predict(g, data.frame(dias = dd, tipo = factor(tt, levels = TIPOS)), type = "lpmatrix")
+  X0 <- predict(g, data.frame(dias = dd, tipo = factor("NF", levels = TIPOS)), type = "lpmatrix")
+
+  a   <- colMeans(X1 - X0)
+  est <- sum(a * coef(g))
+  se  <- sqrt(drop(t(a) %*% vcov(g) %*% a))
+
+  c(est = est, lo = est - 1.96 * se, hi = est + 1.96 * se)
+}
+
+
+  # 3.3. Ajuste de una familia de índices
+
+correr_familia <- function(dat, vars, familia) {
+
+  res <- vector("list")
+
+  for (i in 1:length(vars)) {
+    cat("  ", vars[i], "\n")
+    res[[i]] <- ajustar_indice(dat, vars[i])
+  }
+
+  names(res) <- vars
+
+  # Tabla de pruebas
+  filas_tab <- vector("list")
+
+  for (i in 1:length(res)) {
+    r <- res[[i]]
+    filas_tab[[i]] <- data.frame(familia = familia,
+                                 indice = r$indice,
+                                 n = nrow(r$datos),
+                                 sitios = nlevels(r$datos$sitio),
+                                 R2_adj = r$R2_adj,
+                                 p_trayectoria = r$p_trayectoria,
+                                 p_nivel = r$p_nivel,
+                                 phi_CAR1 = r$phi,
+                                 con_CAR1 = r$con_CAR1)
+  }
+
+  tab <- bind_rows(filas_tab)
+  tab$p_trayectoria_FDR <- p.adjust(tab$p_trayectoria, "BH")
+  tab$p_nivel_FDR <- p.adjust(tab$p_nivel, "BH")
+
+  # Diferencias por periodo
+  filas_dif <- vector("list")
+
+  for (i in 1:length(res)) {
+    for (tt in c("SBF", "BF")) {
+      for (k in seq_len(nrow(PERIODOS))) {
+
+        e <- diferencia_periodo(res[[i]], tt, PERIODOS$inicio[k], PERIODOS$fin[k])
+
+        filas_dif[[length(filas_dif) + 1]] <- data.frame(familia = familia,
+                                                         indice = res[[i]]$indice,
+                                                         contraste = paste0(tt, " - NF"),
+                                                         periodo = PERIODOS$periodo[k],
+                                                         diferencia = e["est"],
+                                                         IC95_inf = e["lo"],
+                                                         IC95_sup = e["hi"],
+                                                         row.names = NULL)
+      }
+    }
+  }
+
+  list(modelos = res,
+       tabla = tab,
+       diferencias = bind_rows(filas_dif))
+}
+
+  # 3.4. Ajuste de ópticos y acústicos
+
+cat("Ajustando ópticos\n")
+OPT <- correr_familia(DATOS$opticos, OPTICOS, "optico")
+
+cat("Ajustando acústicos\n")
+AC <- correr_familia(DATOS$acusticos, ACUSTICOS, "acustico")
+
+
+  # 3.5. Tablas y guardado
+
+tabla2 <- bind_rows(OPT$tabla, AC$tabla)
+
+difs <- bind_rows(OPT$diferencias, AC$diferencias)
+difs$distinto_de_cero <- difs$IC95_inf > 0 | difs$IC95_sup < 0
+
+MODELOS <- c(OPT$modelos, AC$modelos)
+
+write_csv(tabla2, file.path(RUTA_SALIDA, "tabla2_corregida.csv"))
+write_csv(difs, file.path(RUTA_SALIDA, "diferencias_por_periodo.csv"))
+saveRDS(MODELOS, file.path(RUTA_SALIDA, "modelos_gamm.rds"))
+
+print(tabla2 %>% mutate(across(where(is.numeric), ~ signif(.x, 3))), row.names = FALSE)
+
+if (any(!tabla2$con_CAR1)) {
+  cat("\nAtención: sin autocorrelación (no convergió) en:",
+      paste(tabla2$indice[!tabla2$con_CAR1], collapse = ", "),
+      "\nSus p no son comparables con el resto.\n")
+}
+4. Figuras de trayectorias y diferencias
+Curvas y diferencias salen del modelo conjunto de la sección 3 (efecto de sitio y corCAR1). Diferencias BF − NF y SBF − NF con banda puntual (sombreada) y simultánea (líneas punteadas, por simulación de la distribución posterior de los coeficientes). Cada curva se dibuja solo dentro del rango de fechas con datos de ese tipo.
+
+
+N_SIM_FIG <- 2000
+set.seed(2026)
+
+IND_OPTICOS_FIG     <- OPTICOS
+IND_ACUSTICOS_FIG   <- intersect(c("ADI", "NDSI", "Hf", "ROItotal"), ACUSTICOS)
+IND_ACUSTICOS_FIG_2 <- setdiff(ACUSTICOS, IND_ACUSTICOS_FIG)
+
+
+  # 4.1. Elementos comunes
+
+dias_todos <- c()
+for (i in 1:length(MODELOS)) dias_todos <- c(dias_todos, MODELOS[[i]]$datos$dias)
+
+rango_fechas <- range(FECHA_ORIGEN + dias_todos)
+
+sombreado <- PERIODOS %>% mutate(par = row_number() %% 2 == 1)
+
+tema <- theme_cowplot(font_size = 10) +
+  theme(plot.title = element_text(face = "bold", size = 11, hjust = 0.5),
+        axis.text = element_text(size = 8.5),
+        panel.grid.major.y = element_line(color = "gray90", linewidth = 0.3),
+        plot.margin = margin(5, 8, 5, 5))
+
+escala_x <- scale_x_date(date_breaks = "2 months",
+                         date_labels = "%b %Y",
+                         limits = rango_fechas,
+                         expand = expansion(add = c(5, 5)))
+
+capa_periodos <- function() {
+  geom_rect(data = sombreado %>% filter(par),
+            aes(xmin = inicio, xmax = fin, ymin = -Inf, ymax = Inf),
+            inherit.aes = FALSE,
+            fill = "gray92")
+}
+
+
+  # 4.2. Panel de trayectorias por tipo de bosque
+
+predecir_tipo <- function(res, tt) {
+
+  r <- res$rango %>% filter(tipo == tt)
+  if (!nrow(r)) return(NULL)
+
+  nd <- data.frame(dias = seq(r$dmin, r$dmax, length.out = 250),
+                   tipo = factor(tt, levels = TIPOS))
+
+  p <- predict(res$modelo$gam, nd, se.fit = TRUE)
+
+  data.frame(nd,
+             fecha = FECHA_ORIGEN + nd$dias,
+             fit = p$fit,
+             lo = p$fit - 1.96 * p$se.fit,
+             hi = p$fit + 1.96 * p$se.fit)
+}
+
+panel_trayectoria <- function(res) {
+
+  pr <- bind_rows(predecir_tipo(res, "NF"),
+                  predecir_tipo(res, "SBF"),
+                  predecir_tipo(res, "BF"))
+
+  ggplot() +
+
+    capa_periodos() +
+
+    geom_ribbon(data = pr, aes(fecha, ymin = lo, ymax = hi, fill = tipo), alpha = 0.15) +
+
+    geom_point(data = res$datos, aes(fecha, y, color = tipo), size = 0.8, alpha = 0.35) +
+
+    geom_line(data = pr, aes(fecha, fit, color = tipo), linewidth = 1) +
+
+    geom_rug(data = res$datos, aes(fecha, color = tipo), sides = "b", alpha = 0.4,
+             length = unit(0.025, "npc")) +
+
+    scale_color_manual(values = COLORES_TIPO, labels = TIPO_ETIQUETAS, name = "Site type", drop = FALSE) +
+
+    scale_fill_manual(values = COLORES_TIPO, labels = TIPO_ETIQUETAS, name = "Site type", drop = FALSE) +
+
+    labs(title = sprintf("%s  (R² = %.2f)", res$indice, res$R2_adj), x = NULL, y = res$indice) +
+
+    escala_x +
+
+    tema +
+
+    theme(legend.position = "none")
+}
+
+
+  # 4.3. Panel de diferencias respecto de NF
+
+diferencia_curva <- function(res, tt) {
+
+  r <- res$rango
+  lim <- c(max(r$dmin[r$tipo %in% c(tt, "NF")]), min(r$dmax[r$tipo %in% c(tt, "NF")]))
+  dd <- seq(lim[1], lim[2], length.out = 250)
+
+  g <- res$modelo$gam
+  X <- predict(g, data.frame(dias = dd, tipo = factor(tt, levels = TIPOS)), type = "lpmatrix") -
+    predict(g, data.frame(dias = dd, tipo = factor("NF", levels = TIPOS)), type = "lpmatrix")
+
+  b <- coef(g)
+  V <- vcov(g)
+
+  est <- drop(X %*% b)
+  se  <- sqrt(rowSums((X %*% V) * X))
+
+  # Banda simultánea
+  sims <- mvrnorm(N_SIM_FIG, mu = rep(0, length(b)), Sigma = V)
+  crit <- quantile(apply(abs((X %*% t(sims)) / se), 2, max), 0.95)
+
+  data.frame(contraste = paste0(tt, " - NF"),
+             fecha = FECHA_ORIGEN + dd,
+             est = est,
+             lo = est - 1.96 * se,
+             hi = est + 1.96 * se,
+             slo = est - crit * se,
+             shi = est + crit * se)
+}
+
+panel_diferencia <- function(res) {
+
+  df <- bind_rows(diferencia_curva(res, "BF"),
+                  diferencia_curva(res, "SBF"))
+
+  cols <- c("BF - NF" = unname(COLORES_TIPO["BF"]),
+            "SBF - NF" = unname(COLORES_TIPO["SBF"]))
+
+  ggplot(df, aes(fecha)) +
+
+    capa_periodos() +
+
+    geom_hline(yintercept = 0, linetype = "dashed", color = "gray50", linewidth = 0.5) +
+
+    geom_ribbon(aes(ymin = lo, ymax = hi, fill = contraste), alpha = 0.18) +
+
+    geom_line(aes(y = slo, color = contraste), linetype = "dotted", linewidth = 0.5) +
+
+    geom_line(aes(y = shi, color = contraste), linetype = "dotted", linewidth = 0.5) +
+
+    geom_line(aes(y = est, color = contraste), linewidth = 0.9) +
+
+    scale_color_manual(values = cols, name = NULL) +
+
+    scale_fill_manual(values = cols, name = NULL) +
+
+    labs(title = paste0(res$indice, ": difference from unburned"), x = NULL, y = paste0("Δ ", res$indice)) +
+
+    escala_x +
+
+    tema +
+
+    theme(legend.position = "none",
+          plot.title = element_text(face = "italic", size = 10))
+}
+
+
+  # 4.4. Figura compuesta (trayectoria + diferencia por índice)
+
+figura_compuesta <- function(indices, archivo) {
+
+  filas <- vector("list")
+
+  for (i in 1:length(indices)) {
+
+    res <- MODELOS[[indices[i]]]
+    p1 <- panel_trayectoria(res)
+    p2 <- panel_diferencia(res)
+
+    filas[[i]] <- plot_grid(p1, p2,
+                            ncol = 2,
+                            rel_widths = c(1.15, 1),
+                            labels = paste0(LETTERS[i], c("1", "2")),
+                            label_size = 11)
+  }
+
+  ley1 <- get_legend(panel_trayectoria(MODELOS[[indices[1]]]) +
+                       theme(legend.position = "bottom") +
+                       guides(fill = "none", color = guide_legend(override.aes = list(alpha = 1, size = 2))))
+
+  ley2 <- get_legend(panel_diferencia(MODELOS[[indices[1]]]) +
+                       theme(legend.position = "bottom") +
+                       guides(fill = "none"))
+
+  fig <- plot_grid(plot_grid(ley1, ley2, ncol = 2, rel_widths = c(1.15, 1)),
+                   plot_grid(plotlist = filas, ncol = 1),
+                   ncol = 1,
+                   rel_heights = c(0.05, 1))
+
+  ggsave(file.path(RUTA_SALIDA, archivo), fig,
+         width = 22, height = 6.5 * length(indices), units = "cm", dpi = 300, bg = "white")
+
+  cat("Guardada:", archivo, "\n")
+
+  file.path(RUTA_SALIDA, archivo)
+}
+
+  # 4.5. Figuras principales
+
+archivos_fig <- c()
+
+archivos_fig <- c(archivos_fig, figura_compuesta(IND_OPTICOS_FIG, "Figura_opticos.png"))
+archivos_fig <- c(archivos_fig, figura_compuesta(IND_ACUSTICOS_FIG, "Figura_acusticos.png"))
+
+if (length(IND_ACUSTICOS_FIG_2)) {
+  archivos_fig <- c(archivos_fig, figura_compuesta(IND_ACUSTICOS_FIG_2, "Figura_S_acusticos_resto.png"))
+}
+
+
+  # 4.6. Suplementaria: trayectorias de todos los índices
+
+todos_fig <- c(OPTICOS, ACUSTICOS)
+paneles <- vector("list")
+
+for (i in 1:length(todos_fig)) {
+  paneles[[i]] <- panel_trayectoria(MODELOS[[todos_fig[i]]])
+}
+
+ley <- get_legend(paneles[[1]] +
+                    theme(legend.position = "bottom") +
+                    guides(fill = "none", color = guide_legend(override.aes = list(alpha = 1, size = 2))))
+
+figura_S <- plot_grid(ley,
+                      plot_grid(plotlist = paneles, ncol = 4),
+                      ncol = 1,
+                      rel_heights = c(0.04, 1))
+
+ggsave(file.path(RUTA_SALIDA, "Figura_S_todos_los_indices.png"), figura_S,
+       width = 32, height = 26, units = "cm", dpi = 300, bg = "white")
+
+cat("Guardada: Figura_S_todos_los_indices.png\n")
+
+archivos_fig <- c(archivos_fig, file.path(RUTA_SALIDA, "Figura_S_todos_los_indices.png"))
+
+knitr::include_graphics(archivos_fig)
+5. Relación óptico-acústica y rezagos
+Unidad de análisis: el efecto del fuego en cada fecha, medido como la desviación de cada sitio quemado (BF) o semiquemado (SBF) respecto de la media de los sitios no quemados (NF) en esa misma fecha. Así se quita la estacionalidad compartida sin quitar la señal de recuperación.
+
+A. Tabla 1 (rezago 0), cuatro versiones de la correlación: r_agrupado (Pearson con todas las filas), r_intra (intra-sitio sobre valores brutos), r_desvio_NF (intra-sitio sobre desvíos respecto de NF; objetivo 2) y r_residuos (intra-sitio sobre residuos de curvas por tipo).
+B. Rezagos de −60 a +60 días sobre los desvíos respecto de NF, dentro de cada sitio, con permutación maxT y FDR entre pares. Rezago L > 0: la vegetación se adelanta; L < 0: la acústica se adelanta.
+C. Tiempo hasta reducir a la mitad la diferencia BF − NF inicial (t50), con intervalo por simulación.
+Limitación: la resolución temporal es la de las fechas de la tabla (5 a 50 días). Si la corrida se interrumpe, al volver a ejecutar retoma la parte B desde rezagos_tmp_v3/.
+
+
+OPT_REZ  <- OPTICOS
+REZAGOS  <- seq(-60, 60, by = 5)
+MAX_SPAN <- 30          # máximo de días entre observaciones para interpolar
+MIN_NF   <- 2           # sitios NF mínimos en una fecha para calcular la referencia
+N_PERM   <- as.integer(params$n_perm)
+N_SIM    <- 1000
+
+set.seed(2026)
+
+  # 5.1. Correlación de medidas repetidas (intra-sitio)
+
+cor_intra <- function(a, b, sitio) {
+
+  ok <- !is.na(a) & !is.na(b)
+  a <- a[ok]
+  b <- b[ok]
+  s <- droplevels(factor(sitio[ok]))
+
+  if (length(a) < 10 || nlevels(s) < 2) return(c(r = NA, p = NA, n = length(a)))
+
+  ac <- a - ave(a, s)
+  bc <- b - ave(b, s)
+
+  r  <- cor(ac, bc)
+  gl <- length(a) - nlevels(s) - 1
+
+  c(r = r, p = 2 * pt(-abs(r * sqrt(gl / (1 - r^2))), gl), n = length(a))
+}
+
+
+  # 5.2. Desvío de BF y SBF respecto de la media NF en la misma fecha
+
+desvio_NF <- function(dat, v) {
+
+  x <- dat %>%
+    select(sitio, tipo, fecha, dias, y = all_of(v)) %>%
+    filter(!is.na(y))
+
+  ref <- x %>%
+    filter(tipo == "NF") %>%
+    group_by(fecha) %>%
+    summarise(ref = mean(y), n_nf = n(), .groups = "drop") %>%
+    filter(n_nf >= MIN_NF)
+
+  x %>%
+    filter(tipo != "NF") %>%
+    inner_join(ref, by = "fecha") %>%
+    transmute(sitio = droplevels(sitio), tipo, fecha, dias, valor = y, res = y - ref)
+}
+
+
+  # 5.3. Residuos de curvas por tipo (acoplamiento a corto plazo)
+
+residuos_tipo <- function(dat, v) {
+
+  x <- dat %>%
+    select(sitio, tipo, fecha, dias, y = all_of(v)) %>%
+    filter(!is.na(y))
+
+  m <- gam(y ~ tipo + s(dias, by = tipo, k = 8), data = x, method = "REML")
+
+  x %>%
+    mutate(res = residuals(m)) %>%
+    select(sitio, tipo, fecha, dias, valor = y, res)
+}
+
+
+  # 5.4. Interpolación lineal dentro de un sitio (solo entre fechas a <= MAX_SPAN días)
+
+interpolar_sitio <- function(t_obj, dias_obs, val_obs) {
+
+  v <- approx(dias_obs, val_obs, xout = t_obj, rule = 1, ties = mean)$y
+
+  i <- findInterval(t_obj, dias_obs)
+  gap <- ifelse(i >= 1 & i < length(dias_obs),
+                dias_obs[pmin(i + 1, length(dias_obs))] - dias_obs[pmax(i, 1)],
+                Inf)
+
+  v[!(t_obj %in% dias_obs) & gap > MAX_SPAN] <- NA
+
+  v
+}
+
+
+  # 5.5. Curva de correlación intra-sitio para todos los rezagos
+
+curva_rezagos <- function(ra, ro) {
+
+  sit <- intersect(levels(droplevels(ra$sitio)), names(which(table(ro$sitio) >= 2)))
+
+  a_s <- split(ra, droplevels(ra$sitio))[sit]
+  o_s <- split(ro, droplevels(ro$sitio))[sit]
+
+  aa <- unlist(lapply(a_s, `[[`, "res"))
+  ss <- rep(sit, sapply(a_s, nrow))
+
+  sapply(REZAGOS, function(L) {
+    v <- unlist(lapply(sit, function(s) interpolar_sitio(a_s[[s]]$dias - L, o_s[[s]]$dias, o_s[[s]]$res)))
+    cor_intra(aa, v, ss)
+  })
+}
+
+
+  # 5.6. Permutación: desplazamiento circular dentro de cada sitio (conserva la autocorrelación)
+
+permutar <- function(ro) {
+
+  ro %>%
+    group_by(sitio) %>%
+    arrange(dias, .by_group = TRUE) %>%
+    mutate(res = {
+      k <- sample(0:(n() - 1), 1)
+      if (k == 0) res else c(res[(k + 1):n()], res[1:k])
+    }) %>%
+    ungroup()
+}
+
+
+  # 5.7. Autocorrelación en días de una serie de desvíos
+
+REZ_ACF <- seq(0, 60, by = 5)
+
+acf_dias <- function(x) {
+
+  sit <- names(which(table(x$sitio) >= 2))
+  xs  <- split(x, droplevels(x$sitio))[sit]
+
+  aa <- unlist(lapply(xs, `[[`, "res"))
+  ss <- rep(sit, sapply(xs, nrow))
+
+  sapply(REZ_ACF, function(L) {
+    cor_intra(aa,
+              unlist(lapply(sit, function(s) interpolar_sitio(xs[[s]]$dias - L, xs[[s]]$dias, xs[[s]]$res))),
+              ss)["r"]
+  })
+}
+
+  # 5.8. Desvíos y residuos por índice
+
+dev_opt <- vector("list")
+rt_opt  <- vector("list")
+
+for (i in 1:length(OPTICOS)) {
+  dev_opt[[OPTICOS[i]]] <- desvio_NF(DATOS$opticos, OPTICOS[i])
+  rt_opt[[OPTICOS[i]]]  <- residuos_tipo(DATOS$opticos, OPTICOS[i])
+}
+
+dev_ac <- vector("list")
+rt_ac  <- vector("list")
+
+for (i in 1:length(ACUSTICOS)) {
+  dev_ac[[ACUSTICOS[i]]] <- desvio_NF(DATOS$acusticos, ACUSTICOS[i])
+  rt_ac[[ACUSTICOS[i]]]  <- residuos_tipo(DATOS$acusticos, ACUSTICOS[i])
+}
+
+
+  # 5.9. A. Tabla 1 corregida (rezago 0)
+
+filas_t1 <- vector("list")
+
+for (a in ACUSTICOS) {
+  for (o in OPTICOS) {
+
+    j  <- inner_join(rt_ac[[a]], rt_opt[[o]], by = c("sitio", "tipo", "fecha", "dias"), suffix = c("_a", "_o"))
+    jd <- inner_join(dev_ac[[a]], dev_opt[[o]], by = c("sitio", "tipo", "fecha", "dias"), suffix = c("_a", "_o"))
+
+    pg <- cor.test(j$valor_a, j$valor_o)
+    ci <- cor_intra(j$valor_a, j$valor_o, j$sitio)
+    cd <- cor_intra(jd$res_a, jd$res_o, jd$sitio)
+    cr <- cor_intra(j$res_a, j$res_o, j$sitio)
+
+    filas_t1[[length(filas_t1) + 1]] <- data.frame(acustico = a,
+                                                   optico = o,
+                                                   n = nrow(j),
+                                                   r_agrupado = unname(pg$estimate),
+                                                   p_agrupado = pg$p.value,
+                                                   r_intra = ci["r"],
+                                                   p_intra = ci["p"],
+                                                   n_desvio = cd["n"],
+                                                   r_desvio_NF = cd["r"],
+                                                   p_desvio_NF = cd["p"],
+                                                   r_residuos = cr["r"],
+                                                   p_residuos = cr["p"],
+                                                   row.names = NULL)
+  }
+}
+
+tabla1 <- bind_rows(filas_t1) %>%
+  mutate(across(c(p_agrupado, p_intra, p_desvio_NF, p_residuos),
+                ~ p.adjust(.x, "BH"),
+                .names = "{.col}_FDR"))
+
+write_csv(tabla1, file.path(RUTA_SALIDA, "tabla1_corregida.csv"))
+
+cat("Objetivo 2. Pares con correlación de desvíos respecto de NF (FDR < 0.05):\n")
+
+print(tabla1 %>%
+        filter(p_desvio_NF_FDR < 0.05) %>%
+        select(acustico, optico, n_desvio, r_agrupado, r_desvio_NF, r_residuos, p_desvio_NF_FDR) %>%
+        mutate(across(where(is.numeric), ~ signif(.x, 3))),
+      row.names = FALSE)
+
+  # 5.10. B. Rezagos y adelantos sobre desvíos respecto de NF (permutación maxT)
+  # Cada par se guarda en rezagos_tmp_v3/; si ya existe, no se recalcula.
+
+dir_tmp <- file.path(RUTA_SALIDA, "rezagos_tmp_v3")
+dir.create(dir_tmp, showWarnings = FALSE)
+
+for (a in ACUSTICOS) {
+  for (o in OPT_REZ) {
+
+    archivo <- file.path(dir_tmp, paste0(a, "_", o, "_", N_PERM, ".rds"))
+    if (file.exists(archivo)) next
+
+    ra <- dev_ac[[a]] %>% arrange(sitio, dias)
+    ro <- dev_opt[[o]] %>% arrange(sitio, dias)
+
+    cu <- curva_rezagos(ra, ro)
+    r  <- cu["r", ]
+    n  <- cu["n", ]
+
+    z  <- atanh(r)
+    se <- 1 / sqrt(pmax(n - 6 - 3, 1))
+
+    pd <- data.frame(acustico = a,
+                     optico = o,
+                     rezago_dias = REZAGOS,
+                     n = n,
+                     r = r,
+                     IC95_inf = tanh(z - 1.96 * se),
+                     IC95_sup = tanh(z + 1.96 * se))
+
+    obs_max  <- max(abs(r), na.rm = TRUE)
+    perm_max <- replicate(N_PERM, max(abs(curva_rezagos(ra, permutar(ro))["r", ]), na.rm = TRUE))
+
+    k <- which.max(abs(r))
+
+    rs <- data.frame(acustico = a,
+                     optico = o,
+                     rezago_max_dias = REZAGOS[k],
+                     r_max = r[k],
+                     r_rezago0 = r[REZAGOS == 0],
+                     p_maxT_perm = (1 + sum(perm_max >= obs_max)) / (N_PERM + 1),
+                     r_critico_maxT = unname(quantile(perm_max, 0.95)))
+
+    saveRDS(list(por_dia = pd, resumen = rs), archivo)
+
+    cat(sprintf("%-5s ~ %-5s  rezago %3d d  r = %6.3f  p_perm = %.3f\n",
+                a, o, rs$rezago_max_dias, rs$r_max, rs$p_maxT_perm))
+  }
+}
+
+
+  # 5.11. Reunir los resultados guardados
+
+archivos_rez <- list.files(dir_tmp, pattern = paste0("_", N_PERM, "\\.rds$"), full.names = TRUE)
+
+lista_por_dia <- vector("list")
+lista_resumen <- vector("list")
+
+for (i in 1:length(archivos_rez)) {
+  parte <- readRDS(archivos_rez[i])
+  lista_por_dia[[i]] <- parte$por_dia
+  lista_resumen[[i]] <- parte$resumen
+}
+
+por_dia <- bind_rows(lista_por_dia)
+
+resumen <- bind_rows(lista_resumen)
+resumen$p_maxT_FDR <- p.adjust(resumen$p_maxT_perm, "BH")
+
+write_csv(por_dia, file.path(RUTA_SALIDA, "rezagos_por_dia.csv"))
+write_csv(resumen, file.path(RUTA_SALIDA, "rezagos_resumen.csv"))
+
+cat("Objetivo 3. Rezagos con p maxT FDR < 0.1:\n")
+print(resumen %>% filter(p_maxT_FDR < 0.1) %>% arrange(p_maxT_perm), row.names = FALSE)
+
+
+  # 5.12. Autocorrelación de cada serie de desvíos (paneles ACF de la Fig. S1)
+
+lista_acf <- vector("list")
+
+for (v in OPT_REZ) {
+  lista_acf[[length(lista_acf) + 1]] <- data.frame(indice = v,
+                                                   familia = "optico",
+                                                   rezago_dias = REZ_ACF,
+                                                   r = acf_dias(dev_opt[[v]]))
+}
+
+for (v in ACUSTICOS) {
+  lista_acf[[length(lista_acf) + 1]] <- data.frame(indice = v,
+                                                   familia = "acustico",
+                                                   rezago_dias = REZ_ACF,
+                                                   r = acf_dias(dev_ac[[v]]))
+}
+
+acf_tab <- bind_rows(lista_acf)
+
+write_csv(acf_tab, file.path(RUTA_SALIDA, "autocorrelacion_por_dia.csv"))
+
+  # 5.13. Figura de rezagos
+
+figura_rezagos <-
+
+  ggplot(data = por_dia, aes(x = rezago_dias, y = r, color = optico, fill = optico)) +
+
+  geom_vline(xintercept = 0, color = "gray70") +
+
+  geom_hline(yintercept = 0, linetype = "dashed", color = "gray50") +
+
+  geom_ribbon(aes(ymin = IC95_inf, ymax = IC95_sup), alpha = 0.10, color = NA) +
+
+  geom_line(linewidth = 0.8) +
+
+  geom_point(size = 0.9) +
+
+  facet_wrap(~ acustico, ncol = 4) +
+
+  scale_x_continuous(breaks = seq(-60, 60, 30)) +
+
+  labs(x = "Rezago (días). Positivo: la vegetación se adelanta; negativo: la acústica se adelanta",
+       y = "r intra-sitio (desvíos respecto de NF, sitios BF y SBF)",
+       color = NULL,
+       fill = NULL) +
+
+  theme_cowplot(font_size = 10) +
+
+  theme(legend.position = "bottom",
+        panel.grid.major.y = element_line(color = "gray90"))
+
+figura_rezagos
+
+ggsave(file.path(RUTA_SALIDA, "Figura_rezagos.png"), figura_rezagos,
+       width = 24, height = 13, units = "cm", dpi = 300, bg = "white")
+
+  # 5.14. C. Tiempo hasta reducir a la mitad la diferencia inicial BF - NF (t50)
+
+lista_t50 <- vector("list")
+indices_t50 <- c(OPTICOS, ACUSTICOS)
+
+for (i in 1:length(indices_t50)) {
+
+  v   <- indices_t50[i]
+  res <- MODELOS[[v]]
+  r   <- res$rango
+
+  lim <- c(max(r$dmin[r$tipo %in% c("BF", "NF")]), min(r$dmax[r$tipo %in% c("BF", "NF")]))
+  dd  <- seq(lim[1], lim[2], by = 1)
+  g   <- res$modelo$gam
+
+  X <- predict(g, data.frame(dias = dd, tipo = factor("BF", levels = TIPOS)), type = "lpmatrix") -
+    predict(g, data.frame(dias = dd, tipo = factor("NF", levels = TIPOS)), type = "lpmatrix")
+
+  b <- coef(g)
+  V <- vcov(g)
+
+  # Primer día en que la diferencia cambia de signo o cae a la mitad de la inicial
+  calc <- function(beta) {
+    dif  <- drop(X %*% beta)
+    dif0 <- dif[1]
+    idx  <- which(sign(dif) != sign(dif0) | abs(dif) <= 0.5 * abs(dif0))
+    if (length(idx)) dd[idx[1]] else NA
+  }
+
+  est  <- calc(b)
+  d0   <- drop(X[1, ] %*% b)
+  se0  <- sqrt(drop(t(X[1, ]) %*% V %*% X[1, ]))
+  sims <- apply(mvrnorm(N_SIM, b, V), 1, calc)
+
+  lista_t50[[i]] <- data.frame(indice = v,
+                               familia = ifelse(v %in% OPTICOS, "optico", "acustico"),
+                               dif_inicial = d0,
+                               dif_inicial_IC95_inf = d0 - 1.96 * se0,
+                               dif_inicial_IC95_sup = d0 + 1.96 * se0,
+                               dif_inicial_distinta_de_cero = abs(d0) > 1.96 * se0,
+                               t50_dias = est,
+                               t50_fecha = as.character(FECHA_ORIGEN + est),
+                               t50_IC95_inf = quantile(sims, 0.025, na.rm = TRUE),
+                               t50_IC95_sup = quantile(sims, 0.975, na.rm = TRUE),
+                               prop_sim_alcanza = mean(!is.na(sims)),
+                               row.names = NULL)
+}
+
+t50 <- bind_rows(lista_t50)
+
+write_csv(t50, file.path(RUTA_SALIDA, "tiempo_recuperacion_t50.csv"))
+
+cat("Objetivo 3. Tiempo hasta reducir a la mitad la diferencia inicial BF - NF:\n")
+
+print(t50 %>%
+        select(indice, dif_inicial, dif_inicial_distinta_de_cero, t50_fecha, t50_IC95_inf, t50_IC95_sup, prop_sim_alcanza) %>%
+        mutate(across(where(is.numeric), ~ signif(.x, 3))),
+      row.names = FALSE)
+6. Información de la sesión
+
+sessionInfo()
