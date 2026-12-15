@@ -1,0 +1,567 @@
+
+library("rgee")     # install.packages("rgee"); rgee::ee_install() la primera vez
+library("dplyr")
+
+# REVISAR: el argumento 'project' existe en versiones recientes de rgee; en versiones anteriores
+# usar ee_Initialize(user = "...", drive = TRUE) y fijar el proyecto con ee$Initialize(project = ...).
+
+ee_Initialize(project = "ee-chafjla123", drive = TRUE)
+
+f <- ee_utils_pyfunc   # envoltorio de funciones R para map() de Earth Engine
+1. Parámetros
+
+  # 1.1. Puntos y códigos de sitio
+
+PUNTOS      <- ee$FeatureCollection("projects/ee-chafjla/assets/Puntos_Martin")
+CAMPO_SITIO <- "Name"
+
+MAPA <- list(NB1 = "BN03", NB2 = "BN05", NB3 = "BN09",
+             SMB1 = "SEMI01", SMB2 = "SEMI02", SMB3 = "SEMI04",
+             BF1 = "BQ06", BF2 = "BQ10", BF3 = "BQ11")
+
+SITIOS <- c("BN03", "BN05", "BN09", "SEMI01", "SEMI02", "SEMI04", "BQ06", "BQ10", "BQ11")
+
+TIPO <- list(BN03 = "NF", BN05 = "NF", BN09 = "NF",
+             SEMI01 = "SBF", SEMI02 = "SBF", SEMI04 = "SBF",
+             BQ06 = "BF", BQ10 = "BF", BQ11 = "BF")
+
+
+  # 1.2. Escalas, máscara de nubes y período de la serie
+
+RADIO_BUFFER_M <- 125
+RADIO_AOI_M    <- 15000
+ESCALA         <- 10
+TILE_MGRS      <- "20KLU"
+
+PROB_NUBE_MAX  <- 40
+SCL_EXCLUIR    <- c(3, 8, 9, 10, 11)
+FRAC_CLARA_MIN <- 0.8
+
+SERIE_INI <- "2017-03-28"
+SERIE_FIN <- "2026-12-01"
+
+CARPETA <- "Nina_vol2_post_rechazo"
+
+
+  # 1.3. Centroides, buffers de los sitios y área de interés
+
+mapa <- ee$Dictionary(MAPA)
+tipo <- ee$Dictionary(TIPO)
+
+centroides <- PUNTOS$map(f(function(x) {
+
+  cod <- ee$String(ee$Algorithms$String(x$get(CAMPO_SITIO)))$replace(" ", "", "g")$toUpperCase()
+  s   <- ee$String(mapa$get(cod, cod))
+
+  ee$Feature(x$geometry()$centroid(1), list(sitio = s, tipo = tipo$get(s, "NA")))
+
+}))$filter(ee$Filter$inList("sitio", as.list(SITIOS)))$distinct("sitio")
+
+sitios <- centroides$map(f(function(x) x$buffer(RADIO_BUFFER_M)))
+
+aoi <- centroides$geometry()$buffer(RADIO_AOI_M)$bounds()
+
+print(sitios$aggregate_array("sitio")$getInfo())
+
+
+  # 1.4. Funciones auxiliares
+
+# FeatureCollection pequeña a data.frame (equivalente de fc_df en Colab)
+fc_df <- function(fc) {
+
+  feats <- fc$getInfo()$features
+
+  bind_rows(lapply(feats, function(x) {
+    as.data.frame(lapply(x$properties, function(v) if (is.null(v)) NA else v))
+  }))
+}
+
+# data.frame a FeatureCollection sin geometría (para exportar tablas calculadas en memoria)
+df_fc <- function(df) {
+
+  ee$FeatureCollection(lapply(seq_len(nrow(df)), function(i) {
+    r <- as.list(df[i, , drop = FALSE])
+    ee$Feature(NULL, r[!vapply(r, function(v) is.na(v[1]), TRUE)])
+  }))
+}
+
+# Exportación de una tabla a Drive
+exportar_tabla <- function(fc, nombre, selectores = NULL) {
+
+  t <- ee_table_to_drive(collection = fc,
+                         description = nombre,
+                         folder = CARPETA,
+                         fileFormat = "CSV",
+                         selectors = selectores)
+  t$start()
+
+  invisible(t)
+}
+2. Funciones Sentinel-2
+Sentinel-2 L2A armonizado unido por system:index con s2cloudless; máscara de nube por probabilidad < 40 % y SCL (excluye sombra, nubes media y alta, cirros y nieve). TCW con reflectancia TOA (L1C armonizado) y los coeficientes de Shi y Xu (13 bandas).
+
+
+  # 2.1. Bandas y coeficientes de Tasseled Cap Wetness
+
+TC_BANDAS <- c("B1", "B2", "B3", "B4", "B5", "B6", "B7", "B8", "B8A", "B9", "B10", "B11", "B12")
+
+TCW_C <- c(0.1825, 0.1763, 0.1615, 0.0486, 0.0170, 0.0223, 0.0219,
+           -0.0755, -0.0910, -0.1369, 0.0003, -0.7701, -0.5293)
+
+
+  # 2.2. Colecciones
+
+base_col <- function(col, ini, fin, geom) {
+
+  col <- col$filterBounds(geom)$filterDate(ini, fin)
+
+  if (!is.null(TILE_MGRS)) col$filter(ee$Filter$eq("MGRS_TILE", TILE_MGRS)) else col
+}
+
+unir <- function(prim, sec, nombre) {
+
+  filtro <- ee$Filter$equals(leftField = "system:index", rightField = "system:index")
+
+  ee$ImageCollection(ee$Join$saveFirst(nombre)$apply(prim, sec, filtro))
+}
+
+coleccion <- function(ini, fin, geom, conTOA) {
+
+  sr <- base_col(ee$ImageCollection("COPERNICUS/S2_SR_HARMONIZED"), ini, fin, geom)
+  pr <- ee$ImageCollection("COPERNICUS/S2_CLOUD_PROBABILITY")$filterBounds(geom)$filterDate(ini, fin)
+
+  c0 <- unir(sr, pr, "prob")$filter(ee$Filter$notNull(list("prob")))
+
+  if (conTOA) {
+    toa <- base_col(ee$ImageCollection("COPERNICUS/S2_HARMONIZED"), ini, fin, geom)
+    c0  <- unir(c0, toa, "toa")$filter(ee$Filter$notNull(list("toa")))
+  }
+
+  c0
+}
+
+
+  # 2.3. Máscara de píxeles claros
+
+clara <- function(img) {
+
+  m   <- ee$Image(img$get("prob"))$select("probability")$lt(PROB_NUBE_MAX)
+  scl <- img$select("SCL")
+
+  for (k in SCL_EXCLUIR) m <- m$And(scl$neq(k))
+
+  m
+}
+
+
+  # 2.4. Índices espectrales (NDVI, NBR, NDMI y TCW)
+
+indices <- function(img, conTOA) {
+
+  img <- ee$Image(img)
+  m   <- clara(img)
+
+  r  <- img$select(list("B4", "B8", "B11", "B12"))$divide(10000)
+  R  <- r$select("B4")
+  N  <- r$select("B8")
+  W1 <- r$select("B11")
+  W2 <- r$select("B12")
+
+  out <- ee$Image$cat(list(N$subtract(R)$divide(N$add(R))$rename("NDVI"),
+                           N$subtract(W2)$divide(N$add(W2))$rename("NBR"),
+                           N$subtract(W1)$divide(N$add(W1))$rename("NDMI")))
+
+  if (conTOA) {
+    x   <- ee$Image(img$get("toa"))$select(as.list(TC_BANDAS))$divide(10000)
+    out <- out$addBands(x$multiply(ee$Image$constant(as.list(TCW_C)))$reduce(ee$Reducer$sum())$rename("TCW"))
+  }
+
+  out$updateMask(m)$addBands(m$unmask(0)$rename("frac_clara"))$
+    copyProperties(img, list("system:time_start", "system:index", "SPACECRAFT_NAME"))
+}
+3. Parte A: disponibilidad L2A y L1C por año
+
+anios_A <- 2017:2026
+lista_A <- vector("list")
+
+for (i in 1:length(anios_A)) {
+
+  y   <- anios_A[i]
+  ini <- sprintf("%d-01-01", y)
+  fin <- sprintf("%d-01-01", y + 1)
+
+  lista_A[[i]] <- data.frame(anio = y,
+                             imagenes_L2A = base_col(ee$ImageCollection("COPERNICUS/S2_SR_HARMONIZED"),
+                                                     ini, fin, centroides$geometry())$size()$getInfo(),
+                             imagenes_L1C = base_col(ee$ImageCollection("COPERNICUS/S2_HARMONIZED"),
+                                                     ini, fin, centroides$geometry())$size()$getInfo())
+}
+
+A <- bind_rows(lista_A)
+
+A
+4. Parte B: fecha del incendio
+
+  # 4.1. B1. MCD64A1: día del año de quemado (máximo en 500 m alrededor de cada sitio)
+
+mcd <- ee$ImageCollection("MODIS/061/MCD64A1")$filterDate("2022-07-01", "2023-03-01")$select("BurnDate")
+
+zonas500 <- centroides$map(f(function(x) x$buffer(500)))
+
+B1 <- fc_df(mcd$map(f(function(im) {
+
+  im$reduceRegions(collection = zonas500, reducer = ee$Reducer$max(), scale = 500)$
+    map(f(function(x) x$set("mes", im$date()$format("YYYY-MM"))))
+
+}))$flatten())
+
+
+  # 4.2. B2. FIRMS: días con focos a menos de 3 km del conjunto de sitios
+
+firms <- ee$ImageCollection("FIRMS")$filterDate("2022-10-01", "2023-02-01")$select("T21")
+
+zona3 <- centroides$geometry()$buffer(3000)
+
+B2 <- fc_df(ee$FeatureCollection(firms$map(f(function(im) {
+
+  n <- im$reduceRegion(reducer = ee$Reducer$count(), geometry = zona3, scale = 1000)$get("T21")
+
+  ee$Feature(NULL, list(fecha = im$date()$format("YYYY-MM-dd"), pixeles_foco = n))
+
+})))$filter(ee$Filter$gt("pixeles_foco", 0)))
+
+
+  # 4.3. B3. NBR por sitio y fecha (imágenes claras)
+
+colB <- coleccion("2022-09-01", "2023-02-01", aoi, FALSE)$map(f(function(i) indices(i, FALSE)))
+
+B3 <- fc_df(colB$map(f(function(im) {
+
+  im$select(list("NBR", "NDVI", "frac_clara"))$
+    reduceRegions(collection = sitios, reducer = ee$Reducer$mean(), scale = ESCALA)$
+    map(f(function(x) x$set("fecha", im$date()$format("YYYY-MM-dd"))))
+
+}))$flatten()) %>%
+  filter(frac_clara >= FRAC_CLARA_MIN)
+5. Ventanas de severidad
+Incendio de BF (MCD64A1 8 y 9 de septiembre de 2022). Son las ventanas de la corrida final.
+
+
+PRE_INI  <- "2022-08-01"
+PRE_FIN  <- "2022-09-07"
+POST_INI <- "2022-09-09"
+POST_FIN <- "2022-10-15"
+
+FECHA_FUEGO <- "2022-09-07"
+6. Parte C: severidad (dNBR, RdNBR, RBR)
+Clases de dNBR: < 0.10 sin quemar; 0.10 a 0.27 baja; 0.27 a 0.44 moderada baja; 0.44 a 0.66 moderada alta; >= 0.66 alta.
+
+
+  # 6.1. Compuestos pre y post y métricas de severidad
+
+compuesto <- function(ini, fin) {
+  coleccion(ini, fin, aoi, FALSE)$map(f(function(i) indices(i, FALSE)))$select(list("NBR", "NDVI"))$median()
+}
+
+pre  <- compuesto(PRE_INI, PRE_FIN)
+post <- compuesto(POST_INI, POST_FIN)
+
+dnbr  <- pre$select("NBR")$subtract(post$select("NBR"))$rename("dNBR")
+rdnbr <- dnbr$divide(pre$select("NBR")$abs()$sqrt()$max(0.001))$rename("RdNBR")
+rbr   <- dnbr$divide(pre$select("NBR")$add(1.001))$rename("RBR")
+
+sev <- ee$Image$cat(list(dnbr, rdnbr, rbr, pre$select("NBR")$rename("NBR_pre")))
+
+
+  # 6.2. Clases de dNBR
+
+clase <- ee$Image(0)$
+  where(dnbr$gte(0.10), 1)$
+  where(dnbr$gte(0.27), 2)$
+  where(dnbr$gte(0.44), 3)$
+  where(dnbr$gte(0.66), 4)$
+  updateMask(dnbr$mask())$
+  rename("clase_dNBR")
+
+
+  # 6.3. Severidad por sitio, área quemada y perímetro
+
+C1 <- fc_df(sev$reduceRegions(collection = sitios, reducer = ee$Reducer$mean(), scale = ESCALA))
+
+area_ha <- dnbr$gte(0.10)$multiply(ee$Image$pixelArea())$
+  reduceRegion(reducer = ee$Reducer$sum(), geometry = aoi, scale = 20, maxPixels = 1e10)$
+  get("dNBR")$getInfo() / 1e4
+
+perimetro <- dnbr$gte(0.10)$selfMask()$reduceToVectors(geometry = aoi,
+                                                       scale = 20,
+                                                       geometryType = "polygon",
+                                                       eightConnected = TRUE,
+                                                       maxPixels = 1e10)
+
+perimetro <- perimetro$
+  map(f(function(x) x$set("area_ha", x$geometry()$area(1)$divide(1e4))))$
+  filter(ee$Filter$gt("area_ha", 5))
+
+
+  # 6.4. Exportación del perímetro y del raster de severidad
+
+ee_table_to_drive(collection = perimetro,
+                  description = "C2_perimetro_dNBR",
+                  folder = CARPETA,
+                  fileFormat = "SHP")$start()
+
+ee_image_to_drive(image = sev$addBands(clase)$toFloat(),
+                  description = "C3_severidad_raster",
+                  folder = CARPETA,
+                  region = aoi,
+                  scale = 20,
+                  maxPixels = 1e10)$start()
+
+
+  # 6.5. Severidad del incendio de diciembre de 2022 (SBF), solo por sitio
+
+pre2  <- compuesto("2022-11-01", "2022-12-04")
+post2 <- compuesto("2022-12-06", "2023-01-15")
+
+d2 <- pre2$select("NBR")$subtract(post2$select("NBR"))$rename("dNBR")
+
+C1_dic <- fc_df(d2$
+                  addBands(d2$divide(pre2$select("NBR")$add(1.001))$rename("RBR"))$
+                  addBands(pre2$select("NBR")$rename("NBR_pre"))$
+                  reduceRegions(collection = sitios, reducer = ee$Reducer$mean(), scale = 10))
+7. Parte D: historia de fuego (MODIS)
+
+  # 7.1. D1. MCD64A1: meses con quemado en el buffer de cada sitio
+
+hist <- ee$ImageCollection("MODIS/061/MCD64A1")$filterDate("2001-01-01", SERIE_FIN)$select("BurnDate")
+
+D1 <- fc_df(hist$map(f(function(im) {
+
+  im$gt(0)$unmask(0)$reduceRegions(collection = sitios, reducer = ee$Reducer$max(), scale = 500)$
+    map(f(function(x) x$set("mes", im$date()$format("YYYY-MM"))))
+
+}))$flatten()$filter(ee$Filter$eq("max", 1)))
+
+
+  # 7.2. D2. FIRMS: días con focos a menos de 1 km de cada sitio
+
+fh <- ee$ImageCollection("FIRMS")$filterDate("2001-01-01", SERIE_FIN)$select("T21")
+
+z1k <- centroides$map(f(function(x) x$buffer(1000)))
+
+D2 <- fc_df(fh$map(f(function(im) {
+
+  im$reduceRegions(collection = z1k, reducer = ee$Reducer$count(), scale = 1000)$
+    map(f(function(x) x$set("fecha", im$date()$format("YYYY-MM-dd"))))
+
+}))$flatten()$filter(ee$Filter$gt("count", 0)))
+8. Parte E: serie larga por sitio (exportación)
+
+colE <- coleccion(SERIE_INI, SERIE_FIN, centroides$geometry(), TRUE)$map(f(function(i) indices(i, TRUE)))
+
+serieE <- colE$map(f(function(im) {
+
+  im$reduceRegions(collection = sitios, reducer = ee$Reducer$mean(), scale = ESCALA, tileScale = 4)$
+    map(f(function(x) x$set("fecha", im$date()$format("YYYY-MM-dd"),
+                            "plataforma", im$get("SPACECRAFT_NAME"))))
+
+}))$flatten()$filter(ee$Filter$notNull(list("NDVI")))
+
+exportar_tabla(serieE, "E_serie_sitios_2017_2026",
+               list("sitio", "tipo", "fecha", "plataforma", "NDVI", "NBR", "NDMI", "TCW", "frac_clara"))
+9. Parte F: covariables de los grabadores
+
+wc <- ee$ImageCollection("ESA/WorldCover/v200")$first()
+
+distancia <- function(mascara) {
+  mascara$selfMask()$fastDistanceTransform(512, "pixels", "squared_euclidean")$sqrt()$multiply(10)
+}
+
+cov <- ee$Image$cat(list(
+
+  distancia(wc$eq(40))$rename("dist_cultivo_m"),
+
+  distancia(wc$eq(50))$rename("dist_construido_m"),
+
+  distancia(ee$Image("JRC/GSW1_4/GlobalSurfaceWater")$select("occurrence")$gt(20)$unmask(0))$rename("dist_agua_m"),
+
+  ee$Terrain$products(ee$Image("NASA/NASADEM_HGT/001")$select("elevation"))$select(list("elevation", "slope"))
+
+))
+
+F_dist <- fc_df(cov$reduceRegions(collection = centroides, reducer = ee$Reducer$first(), scale = 10))
+10. Exportación de las tablas calculadas en memoria (B, C, D, F)
+
+tablas_bcdf <- list(B1_MCD64A1_500m = B1,
+                    B2_FIRMS_3km = B2,
+                    B3_NBR_sitios = B3,
+                    C1_severidad_sep2022 = C1,
+                    D2_FIRMS_1km = D2,
+                    F_distancias = F_dist)
+
+for (i in 1:length(tablas_bcdf)) {
+
+  exportar_tabla(df_fc(tablas_bcdf[[i]]), names(tablas_bcdf)[i])
+
+}
+11. MapBiomas Fuego Argentina C1: historia por sitio
+Fracción de píxeles quemados por año (1999 a 2025) en el buffer de 125 m y en 500 m alrededor de cada grabador, y mes de quemado (moda) en 500 m.
+
+
+  # 11.1. Capas anual y mensual
+
+RUTA_MB <- "projects/mapbiomas-public/assets/argentina/fire/collection1/"
+
+an <- ee$Image(paste0(RUTA_MB, "mapbiomas_argentina_fire_collection1_annual_burned_v1"))   # burned_area_AAAA (1 = quemado)
+mo <- ee$Image(paste0(RUTA_MB, "mapbiomas_argentina_fire_collection1_monthly_burned_v1"))  # burned_monthly_AAAA (valor = mes)
+
+yrs <- 1999:2025
+
+fA <- an$select(as.list(sprintf("burned_area_%d", yrs)))$gt(0)$unmask(0)
+
+mM <- mo$select(as.list(sprintf("burned_monthly_%d", yrs)))
+mM <- mM$updateMask(mM$gt(0))
+
+
+  # 11.2. Fracción quemada (125 y 500 m) y mes de quemado (500 m)
+
+z500 <- centroides$map(f(function(x) x$buffer(500)))
+
+MBf125 <- fc_df(fA$reduceRegions(collection = sitios, reducer = ee$Reducer$mean(), scale = 30))
+MBf500 <- fc_df(fA$reduceRegions(collection = z500, reducer = ee$Reducer$mean(), scale = 30))
+MBmes  <- fc_df(mM$reduceRegions(collection = z500, reducer = ee$Reducer$mode(), scale = 30))
+
+# En Colab, MB_mes_500m perdió las columnas de mes porque la primera fila no tiene meses (NaN).
+# Aquí se reemplazan NA por 0 antes de exportar.
+MBmes[is.na(MBmes)] <- 0
+
+
+  # 11.3. Exportación
+
+exportar_tabla(df_fc(MBf125), "MB_fraccion_125m")
+exportar_tabla(df_fc(MBf500), "MB_fraccion_500m")
+exportar_tabla(df_fc(MBmes),  "MB_mes_500m")
+12. Parte G1: muestra de paisaje (quemado de septiembre de 2022 por clase de dNBR)
+Bosque = ESA WorldCover 2021 clase 10. Quemado = MapBiomas mensual 2022 con valor 9 (septiembre). Estratos 1 a 4 = clase de dNBR dentro del quemado; estrato 0 = nunca quemado 1999 a 2025 y a más de 500 m del quemado. 150 puntos por estrato.
+
+
+  # 12.1. Máscaras
+
+bosque <- ee$ImageCollection("ESA/WorldCover/v200")$first()$eq(10)
+q22    <- mo$select("burned_monthly_2022")$eq(9)$unmask(0)
+nunca  <- fA$reduce(ee$Reducer$max())$eq(0)
+lejos  <- q22$focal_max(500, "circle", "meters")$eq(0)
+
+nfu <- an$select(as.list(sprintf("burned_area_%d", 1999:2021)))$gt(0)$unmask(0)$
+  reduce(ee$Reducer$sum())$rename("n_fuegos_1999_2021")
+
+
+  # 12.2. Estratos
+
+estr <- ee$Image(-1)$
+  where(q22$eq(1)$And(clase$gte(1)), clase)$
+  where(nunca$And(lejos), 0)$
+  updateMask(bosque)
+
+estr <- estr$updateMask(estr$gte(0))$rename("estrato")$toInt()
+
+
+  # 12.3. Muestreo estratificado
+
+muestra <- estr$addBands(cov)$addBands(sev)$addBands(nfu)$stratifiedSample(numPoints = 150L,
+                                                                           classBand = "estrato",
+                                                                           region = aoi,
+                                                                           scale = 30,
+                                                                           seed = 2026L,
+                                                                           geometries = TRUE,
+                                                                           tileScale = 4)
+
+muestra <- muestra$randomColumn("r", 2026L)$map(f(function(x) x$set(
+  "lon", x$geometry()$coordinates()$get(0),
+  "lat", x$geometry()$coordinates()$get(1),
+  "id", ee$Number(x$get("r"))$multiply(1e9)$toInt64())))
+
+print(muestra$aggregate_histogram("estrato")$getInfo())
+
+exportar_tabla(muestra, "G1_muestra_paisaje")
+13. Parte G2: serie mensual de NDVI y NBR por punto
+Mediana mensual de Sentinel-2 (misma máscara de nubes), abril 2017 a noviembre 2026.
+
+
+nmes <- ee$Date("2026-12-01")$difference(ee$Date("2017-04-01"), "month")$floor()$subtract(1)
+
+serie_mensual <- function(pts) {
+
+  mesf <- function(k) {
+
+    ini <- ee$Date("2017-04-01")$advance(k, "month")
+
+    cc <- coleccion(ini, ini$advance(1, "month"), aoi, FALSE)$
+      map(f(function(i) indices(i, FALSE)))$
+      select(list("NDVI", "NBR"))
+
+    im <- ee$Image(ee$Algorithms$If(cc$size()$gt(0),
+                                    cc$median(),
+                                    ee$Image$constant(list(0, 0))$rename(list("NDVI", "NBR"))$updateMask(0)))
+
+    im$reduceRegions(collection = pts, reducer = ee$Reducer$first(), scale = 10)$
+      map(f(function(x) x$set("mes", ini$format("YYYY-MM"))))
+  }
+
+  ee$FeatureCollection(ee$List$sequence(0, nmes)$map(f(mesf)))$flatten()$filter(ee$Filter$notNull(list("NBR")))
+}
+
+exportar_tabla(serie_mensual(muestra$select(list("id", "estrato"))), "G2_serie_mensual_puntos",
+               list("id", "estrato", "mes", "NDVI", "NBR"))
+14. Partes G1b y G2b: controles de piedemonte
+Los controles nunca quemados del área caen en la montaña. Se restringen al piedemonte (<= 650 m, pendiente <= 25°, <= 2 km de cultivo) y se admiten fuegos anteriores a 2017 para poder emparejar por historia de fuego.
+
+
+  # 14.1. Máscara de controles
+
+no17 <- an$select(as.list(sprintf("burned_area_%d", 2017:2025)))$gt(0)$unmask(0)$reduce(ee$Reducer$max())$eq(0)
+
+terr <- ee$Terrain$products(ee$Image("NASA/NASADEM_HGT/001")$select("elevation"))
+
+pie <- terr$select("elevation")$lte(650)$
+  And(terr$select("slope")$lte(25))$
+  And(cov$select("dist_cultivo_m")$lte(2000))
+
+ctrl <- ee$Image(0)$updateMask(bosque$And(no17)$And(lejos)$And(pie))$rename("estrato")$toInt()
+
+
+  # 14.2. Muestreo de controles
+
+mc <- ctrl$addBands(cov)$addBands(sev)$addBands(nfu)$stratifiedSample(numPoints = 400L,
+                                                                      classBand = "estrato",
+                                                                      region = aoi,
+                                                                      scale = 30,
+                                                                      seed = 7L,
+                                                                      geometries = TRUE,
+                                                                      tileScale = 4)
+
+mc <- mc$randomColumn("r", 7L)$map(f(function(x) x$set(
+  "lon", x$geometry()$coordinates()$get(0),
+  "lat", x$geometry()$coordinates()$get(1),
+  "id", ee$Number(x$get("r"))$multiply(1e9)$toInt64()$add(5000000000))))
+
+
+  # 14.3. Exportación de puntos y series mensuales
+
+exportar_tabla(mc, "G1b_controles_piedemonte")
+
+exportar_tabla(serie_mensual(mc$select(list("id", "estrato"))), "G2b_serie_controles_piedemonte",
+               list("id", "estrato", "mes", "NDVI", "NBR"))
+15. Parte G3: requemado 2023 a 2025 en los puntos quemados
+
+rb <- an$select(list("burned_area_2023", "burned_area_2024", "burned_area_2025"))$gt(0)$unmask(0)$
+  rename(list("q2023", "q2024", "q2025"))
+
+rbs <- rb$reduceRegions(collection = muestra$filter(ee$Filter$gte("estrato", 1))$select(list("id", "estrato")),
+                        reducer = ee$Reducer$first(),
+                        scale = 30)
+
+exportar_tabla(rbs, "G3_requemado_2023_2025", list("id", "estrato", "q2023", "q2024", "q2025"))
+16. Estado de las exportaciones
+
+ee_monitoring(max_attempts = 1)   # o ee$data$getTaskList()
