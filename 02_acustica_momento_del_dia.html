@@ -1,0 +1,813 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="es" xml:lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>Combining remote sensing analytical tools to assess the impact of wildfires on the Yungas piedmont forest, NW Argentina</title>
+  <style>
+    html {
+      color: #1a1a1a;
+      background-color: #fdfdfd;
+    }
+    body {
+      margin: 0 auto;
+      max-width: 36em;
+      padding-left: 50px;
+      padding-right: 50px;
+      padding-top: 50px;
+      padding-bottom: 50px;
+      hyphens: auto;
+      overflow-wrap: break-word;
+      text-rendering: optimizeLegibility;
+      font-kerning: normal;
+    }
+    @media (max-width: 600px) {
+      body {
+        font-size: 0.9em;
+        padding: 12px;
+      }
+      h1 {
+        font-size: 1.8em;
+      }
+    }
+    @media print {
+      html {
+        background-color: white;
+      }
+      body {
+        background-color: transparent;
+        color: black;
+        font-size: 12pt;
+      }
+      p, h2, h3 {
+        orphans: 3;
+        widows: 3;
+      }
+      h2, h3, h4 {
+        page-break-after: avoid;
+      }
+    }
+    p {
+      margin: 1em 0;
+    }
+    a {
+      color: #1a1a1a;
+    }
+    a:visited {
+      color: #1a1a1a;
+    }
+    img {
+      max-width: 100%;
+    }
+    h1, h2, h3, h4, h5, h6 {
+      margin-top: 1.4em;
+    }
+    h5, h6 {
+      font-size: 1em;
+      font-style: italic;
+    }
+    h6 {
+      font-weight: normal;
+    }
+    ol, ul {
+      padding-left: 1.7em;
+      margin-top: 1em;
+    }
+    li > ol, li > ul {
+      margin-top: 0;
+    }
+    blockquote {
+      margin: 1em 0 1em 1.7em;
+      padding-left: 1em;
+      border-left: 2px solid #e6e6e6;
+      color: #606060;
+    }
+    code {
+      font-family: Menlo, Monaco, Consolas, 'Lucida Console', monospace;
+      font-size: 85%;
+      margin: 0;
+      hyphens: manual;
+    }
+    pre {
+      margin: 1em 0;
+      overflow: auto;
+    }
+    pre code {
+      padding: 0;
+      overflow: visible;
+      overflow-wrap: normal;
+    }
+    .sourceCode {
+     background-color: transparent;
+     overflow: visible;
+    }
+    hr {
+      background-color: #1a1a1a;
+      border: none;
+      height: 1px;
+      margin: 1em 0;
+    }
+    table {
+      margin: 1em 0;
+      border-collapse: collapse;
+      width: 100%;
+      overflow-x: auto;
+      display: block;
+      font-variant-numeric: lining-nums tabular-nums;
+    }
+    table caption {
+      margin-bottom: 0.75em;
+    }
+    tbody {
+      margin-top: 0.5em;
+      border-top: 1px solid #1a1a1a;
+      border-bottom: 1px solid #1a1a1a;
+    }
+    th {
+      border-top: 1px solid #1a1a1a;
+      padding: 0.25em 0.5em 0.25em 0.5em;
+    }
+    td {
+      padding: 0.125em 0.5em 0.25em 0.5em;
+    }
+    header {
+      margin-bottom: 4em;
+      text-align: center;
+    }
+    #TOC li {
+      list-style: none;
+    }
+    #TOC ul {
+      padding-left: 1.3em;
+    }
+    #TOC > ul {
+      padding-left: 0;
+    }
+    #TOC a:not(:hover) {
+      text-decoration: none;
+    }
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+    .display.math{display: block; text-align: center; margin: 0.5rem auto;}
+    /* CSS for syntax highlighting */
+    pre > code.sourceCode { white-space: pre; position: relative; }
+    pre > code.sourceCode > span { line-height: 1.25; }
+    pre > code.sourceCode > span:empty { height: 1.2em; }
+    .sourceCode { overflow: visible; }
+    code.sourceCode > span { color: inherit; text-decoration: inherit; }
+    div.sourceCode { margin: 1em 0; }
+    pre.sourceCode { margin: 0; }
+    @media screen {
+    div.sourceCode { overflow: auto; }
+    }
+    @media print {
+    pre > code.sourceCode { white-space: pre-wrap; }
+    pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+    }
+    pre.numberSource code
+      { counter-reset: source-line 0; }
+    pre.numberSource code > span
+      { position: relative; left: -4em; counter-increment: source-line; }
+    pre.numberSource code > span > a:first-child::before
+      { content: counter(source-line);
+        position: relative; left: -1em; text-align: right; vertical-align: baseline;
+        border: none; display: inline-block;
+        -webkit-touch-callout: none; -webkit-user-select: none;
+        -khtml-user-select: none; -moz-user-select: none;
+        -ms-user-select: none; user-select: none;
+        padding: 0 4px; width: 4em;
+        color: #aaaaaa;
+      }
+    pre.numberSource { margin-left: 3em; border-left: 1px solid #aaaaaa;  padding-left: 4px; }
+    div.sourceCode
+      {  background-color: #f8f8f8; }
+    @media screen {
+    pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+    }
+    code span.al { color: #ef2929; } /* Alert */
+    code span.an { color: #8f5902; font-weight: bold; font-style: italic; } /* Annotation */
+    code span.at { color: #204a87; } /* Attribute */
+    code span.bn { color: #0000cf; } /* BaseN */
+    code span.cf { color: #204a87; font-weight: bold; } /* ControlFlow */
+    code span.ch { color: #4e9a06; } /* Char */
+    code span.cn { color: #8f5902; } /* Constant */
+    code span.co { color: #8f5902; font-style: italic; } /* Comment */
+    code span.cv { color: #8f5902; font-weight: bold; font-style: italic; } /* CommentVar */
+    code span.do { color: #8f5902; font-weight: bold; font-style: italic; } /* Documentation */
+    code span.dt { color: #204a87; } /* DataType */
+    code span.dv { color: #0000cf; } /* DecVal */
+    code span.er { color: #a40000; font-weight: bold; } /* Error */
+    code span.ex { } /* Extension */
+    code span.fl { color: #0000cf; } /* Float */
+    code span.fu { color: #204a87; font-weight: bold; } /* Function */
+    code span.im { } /* Import */
+    code span.in { color: #8f5902; font-weight: bold; font-style: italic; } /* Information */
+    code span.kw { color: #204a87; font-weight: bold; } /* Keyword */
+    code span.op { color: #ce5c00; font-weight: bold; } /* Operator */
+    code span.ot { color: #8f5902; } /* Other */
+    code span.pp { color: #8f5902; font-style: italic; } /* Preprocessor */
+    code span.sc { color: #ce5c00; font-weight: bold; } /* SpecialChar */
+    code span.ss { color: #4e9a06; } /* SpecialString */
+    code span.st { color: #4e9a06; } /* String */
+    code span.va { color: #000000; } /* Variable */
+    code span.vs { color: #4e9a06; } /* VerbatimString */
+    code span.wa { color: #8f5902; font-weight: bold; font-style: italic; } /* Warning */
+  </style>
+  <style>
+  body{max-width:980px;margin:2em auto;padding:0 1.2em;font-family:Helvetica,Arial,sans-serif;font-size:15px;line-height:1.5;color:#222}
+  h1.title{font-size:1.6em;margin-bottom:.2em} .date{color:#666;margin-top:0}
+  h1{font-size:1.35em;border-bottom:1px solid #ddd;padding-bottom:.2em;margin-top:1.8em} h2{font-size:1.15em}
+  pre{background:#f6f8fa;border:1px solid #e1e4e8;border-radius:4px;padding:.8em;overflow-x:auto;font-size:12.5px;line-height:1.4}
+  code{font-family:Menlo,Consolas,monospace} p code,li code,td code{background:#f3f3f3;padding:0 .2em;border-radius:3px}
+  table{border-collapse:collapse;margin:1em 0} th,td{border:1px solid #ccc;padding:.3em .6em;font-size:13px}
+  nav#TOC{background:#fafafa;border:1px solid #e5e5e5;padding:.6em 1.2em;margin:1em 0 2em} nav#TOC ul{padding-left:1.2em}
+  .chunklab{font-size:11px;color:#888;margin:1em 0 -0.6em;font-family:Menlo,Consolas,monospace}
+  </style>
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">Combining remote sensing analytical tools to assess
+the impact of wildfires on the Yungas piedmont forest, NW Argentina</h1>
+<p class="date">Código R Markdown: 02_acustica_momento_del_dia.Rmd</p>
+</header>
+<nav id="TOC" role="doc-toc">
+<ul>
+<li><a href="#objetivo" id="toc-objetivo">Objetivo</a></li>
+<li><a href="#hora-salida-y-puesta-del-sol-momento-del-día"
+id="toc-hora-salida-y-puesta-del-sol-momento-del-día">2. Hora, salida y
+puesta del sol, momento del día</a></li>
+<li><a href="#medias-diarias-por-momento-del-día"
+id="toc-medias-diarias-por-momento-del-día">3. Medias diarias por
+momento del día</a></li>
+<li><a href="#gamm-por-momento-del-día"
+id="toc-gamm-por-momento-del-día">4. GAMM por momento del día</a></li>
+<li><a href="#figura-5-del-manuscrito-ndsi-por-hora-y-por-momento"
+id="toc-figura-5-del-manuscrito-ndsi-por-hora-y-por-momento">5. Figura 5
+del manuscrito (NDSI por hora y por momento)</a></li>
+<li><a href="#salidas" id="toc-salidas">6. Salidas</a></li>
+</ul>
+</nav>
+<h1 id="objetivo">Objetivo</h1>
+<p>#Responder a la observación de que el NDSI diario mezcla la actividad
+biológica con el ruido #antrópico. Se estratifican los índices acústicos
+por momento del día (noche, amanecer, día, #atardecer) y se compara BF
+con NF dentro de cada momento.</p>
+<div class="sourceCode" id="cb1"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>  <span class="co"># 1.1. Tabla de promedios diarios (archivos usados)</span></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>prom <span class="ot">&lt;-</span> <span class="fu">read_csv</span>(<span class="fu">ruta_dato</span>(<span class="st">&quot;acustica&quot;</span>, <span class="st">&quot;promedios_diarios_indices_alfa.csv&quot;</span>), <span class="at">show_col_types =</span> <span class="cn">FALSE</span>) <span class="sc">%&gt;%</span></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(uso <span class="sc">==</span> <span class="st">&quot;usado&quot;</span>)</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>  <span class="co"># 1.2. Código de sitio normalizado (BN_03 -&gt; BN03; BSQ/BSM/SM/BQS -&gt; SEMI)</span></span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>norm_sitio <span class="ot">&lt;-</span> <span class="cf">function</span>(s) {</span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a>  s <span class="ot">&lt;-</span> <span class="fu">gsub</span>(<span class="st">&quot;_&quot;</span>, <span class="st">&quot;&quot;</span>, <span class="fu">toupper</span>(<span class="fu">as.character</span>(s)))</span>
+<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a>  m <span class="ot">&lt;-</span> <span class="fu">regmatches</span>(s, <span class="fu">regexec</span>(<span class="st">&quot;^(BN|BQ|BSQ|BSM|SM|BQS)(</span><span class="sc">\\</span><span class="st">d+)&quot;</span>, s))</span>
+<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a>  <span class="fu">vapply</span>(m, <span class="cf">function</span>(x) {</span>
+<span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-17"><a href="#cb1-17" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> (<span class="fu">length</span>(x) <span class="sc">==</span> <span class="dv">0</span>) <span class="fu">return</span>(<span class="cn">NA_character_</span>)</span>
+<span id="cb1-18"><a href="#cb1-18" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-19"><a href="#cb1-19" aria-hidden="true" tabindex="-1"></a>    pre <span class="ot">&lt;-</span> x[<span class="dv">2</span>]</span>
+<span id="cb1-20"><a href="#cb1-20" aria-hidden="true" tabindex="-1"></a>    num <span class="ot">&lt;-</span> <span class="fu">as.integer</span>(x[<span class="dv">3</span>])</span>
+<span id="cb1-21"><a href="#cb1-21" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-22"><a href="#cb1-22" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> (pre <span class="sc">==</span> <span class="st">&quot;BN&quot;</span>) <span class="fu">sprintf</span>(<span class="st">&quot;BN%02d&quot;</span>, num) <span class="cf">else</span> <span class="cf">if</span> (pre <span class="sc">==</span> <span class="st">&quot;BQ&quot;</span>) <span class="fu">sprintf</span>(<span class="st">&quot;BQ%02d&quot;</span>, num) <span class="cf">else</span> <span class="fu">sprintf</span>(<span class="st">&quot;SEMI%02d&quot;</span>, num)</span>
+<span id="cb1-23"><a href="#cb1-23" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-24"><a href="#cb1-24" aria-hidden="true" tabindex="-1"></a>  }, <span class="fu">character</span>(<span class="dv">1</span>))</span>
+<span id="cb1-25"><a href="#cb1-25" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb1-26"><a href="#cb1-26" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-27"><a href="#cb1-27" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-28"><a href="#cb1-28" aria-hidden="true" tabindex="-1"></a>  <span class="co"># 1.3. Índices a leer</span></span>
+<span id="cb1-29"><a href="#cb1-29" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-30"><a href="#cb1-30" aria-hidden="true" tabindex="-1"></a>IDX <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="st">&quot;ACI&quot;</span>, <span class="st">&quot;Ht&quot;</span>, <span class="st">&quot;Hf&quot;</span>, <span class="st">&quot;NDSI&quot;</span>, <span class="st">&quot;BI&quot;</span>, <span class="st">&quot;ADI&quot;</span>, <span class="st">&quot;AEI&quot;</span>, <span class="st">&quot;ROItotal&quot;</span>, <span class="st">&quot;AnthroEnergy&quot;</span>, <span class="st">&quot;BioEnergy&quot;</span>,</span>
+<span id="cb1-31"><a href="#cb1-31" aria-hidden="true" tabindex="-1"></a>         <span class="st">&quot;LFC&quot;</span>, <span class="st">&quot;MFC&quot;</span>, <span class="st">&quot;HFC&quot;</span>, <span class="st">&quot;LEQt&quot;</span>, <span class="st">&quot;BGNf&quot;</span>, <span class="st">&quot;rBA&quot;</span>)</span>
+<span id="cb1-32"><a href="#cb1-32" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-33"><a href="#cb1-33" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-34"><a href="#cb1-34" aria-hidden="true" tabindex="-1"></a>  <span class="co"># 1.4. Lectura de un archivo indices_alfa.csv</span></span>
+<span id="cb1-35"><a href="#cb1-35" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-36"><a href="#cb1-36" aria-hidden="true" tabindex="-1"></a>leer_alfa <span class="ot">&lt;-</span> <span class="cf">function</span>(id) {</span>
+<span id="cb1-37"><a href="#cb1-37" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-38"><a href="#cb1-38" aria-hidden="true" tabindex="-1"></a>  d <span class="ot">&lt;-</span> <span class="fu">read.csv</span>(<span class="fu">ruta_dato</span>(<span class="st">&quot;acustica&quot;</span>, <span class="st">&quot;raw&quot;</span>, <span class="fu">paste0</span>(id, <span class="st">&quot;.csv&quot;</span>)), <span class="at">check.names =</span> <span class="cn">FALSE</span>)</span>
+<span id="cb1-39"><a href="#cb1-39" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-40"><a href="#cb1-40" aria-hidden="true" tabindex="-1"></a>  <span class="fu">names</span>(d) <span class="ot">&lt;-</span> <span class="fu">trimws</span>(<span class="fu">names</span>(d))                       <span class="co"># p. ej. &quot;Sitios &quot; con espacio final</span></span>
+<span id="cb1-41"><a href="#cb1-41" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-42"><a href="#cb1-42" aria-hidden="true" tabindex="-1"></a>  <span class="co"># Hora desde ..._AAAAMMDD_HHMMSS.wav</span></span>
+<span id="cb1-43"><a href="#cb1-43" aria-hidden="true" tabindex="-1"></a>  d<span class="sc">$</span>hora_file <span class="ot">&lt;-</span> <span class="cn">NA_real_</span></span>
+<span id="cb1-44"><a href="#cb1-44" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-45"><a href="#cb1-45" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> (<span class="st">&quot;file&quot;</span> <span class="sc">%in%</span> <span class="fu">names</span>(d)) {</span>
+<span id="cb1-46"><a href="#cb1-46" aria-hidden="true" tabindex="-1"></a>    t  <span class="ot">&lt;-</span> <span class="fu">regmatches</span>(d<span class="sc">$</span>file, <span class="fu">regexec</span>(<span class="st">&quot;_(</span><span class="sc">\\</span><span class="st">d{8})_(</span><span class="sc">\\</span><span class="st">d{6})</span><span class="sc">\\</span><span class="st">.wav&quot;</span>, d<span class="sc">$</span>file))</span>
+<span id="cb1-47"><a href="#cb1-47" aria-hidden="true" tabindex="-1"></a>    hh <span class="ot">&lt;-</span> <span class="fu">vapply</span>(t, <span class="cf">function</span>(x) <span class="cf">if</span> (<span class="fu">length</span>(x)) x[<span class="dv">3</span>] <span class="cf">else</span> <span class="cn">NA_character_</span>, <span class="st">&quot;&quot;</span>)</span>
+<span id="cb1-48"><a href="#cb1-48" aria-hidden="true" tabindex="-1"></a>    d<span class="sc">$</span>hora_file <span class="ot">&lt;-</span> <span class="fu">as.numeric</span>(<span class="fu">substr</span>(hh, <span class="dv">1</span>, <span class="dv">2</span>)) <span class="sc">+</span> <span class="fu">as.numeric</span>(<span class="fu">substr</span>(hh, <span class="dv">3</span>, <span class="dv">4</span>)) <span class="sc">/</span> <span class="dv">60</span></span>
+<span id="cb1-49"><a href="#cb1-49" aria-hidden="true" tabindex="-1"></a>  }</span>
+<span id="cb1-50"><a href="#cb1-50" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-51"><a href="#cb1-51" aria-hidden="true" tabindex="-1"></a>  <span class="co"># Sitio desde la columna Sitios o, si no existe, desde la ruta del .wav (carpeta y POZOSnn)</span></span>
+<span id="cb1-52"><a href="#cb1-52" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> (<span class="st">&quot;Sitios&quot;</span> <span class="sc">%in%</span> <span class="fu">names</span>(d)) {</span>
+<span id="cb1-53"><a href="#cb1-53" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-54"><a href="#cb1-54" aria-hidden="true" tabindex="-1"></a>    d<span class="sc">$</span>sitio <span class="ot">&lt;-</span> <span class="fu">norm_sitio</span>(d<span class="sc">$</span>Sitios)</span>
+<span id="cb1-55"><a href="#cb1-55" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-56"><a href="#cb1-56" aria-hidden="true" tabindex="-1"></a>  } <span class="cf">else</span> {</span>
+<span id="cb1-57"><a href="#cb1-57" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-58"><a href="#cb1-58" aria-hidden="true" tabindex="-1"></a>    pre <span class="ot">&lt;-</span> <span class="fu">vapply</span>(<span class="fu">regmatches</span>(d<span class="sc">$</span>file, <span class="fu">regexec</span>(<span class="st">&quot;/(BQ|BN|SBF|SEMI)/&quot;</span>, d<span class="sc">$</span>file)),</span>
+<span id="cb1-59"><a href="#cb1-59" aria-hidden="true" tabindex="-1"></a>                  <span class="cf">function</span>(x) <span class="cf">if</span> (<span class="fu">length</span>(x)) x[<span class="dv">2</span>] <span class="cf">else</span> <span class="cn">NA_character_</span>, <span class="st">&quot;&quot;</span>)</span>
+<span id="cb1-60"><a href="#cb1-60" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-61"><a href="#cb1-61" aria-hidden="true" tabindex="-1"></a>    num <span class="ot">&lt;-</span> <span class="fu">as.integer</span>(<span class="fu">vapply</span>(<span class="fu">regmatches</span>(d<span class="sc">$</span>file, <span class="fu">regexec</span>(<span class="st">&quot;POZOS(</span><span class="sc">\\</span><span class="st">d+)_&quot;</span>, d<span class="sc">$</span>file)),</span>
+<span id="cb1-62"><a href="#cb1-62" aria-hidden="true" tabindex="-1"></a>                             <span class="cf">function</span>(x) <span class="cf">if</span> (<span class="fu">length</span>(x)) x[<span class="dv">2</span>] <span class="cf">else</span> <span class="cn">NA_character_</span>, <span class="st">&quot;&quot;</span>))</span>
+<span id="cb1-63"><a href="#cb1-63" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-64"><a href="#cb1-64" aria-hidden="true" tabindex="-1"></a>    d<span class="sc">$</span>sitio <span class="ot">&lt;-</span> <span class="fu">norm_sitio</span>(<span class="fu">paste0</span>(pre, num))</span>
+<span id="cb1-65"><a href="#cb1-65" aria-hidden="true" tabindex="-1"></a>  }</span>
+<span id="cb1-66"><a href="#cb1-66" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-67"><a href="#cb1-67" aria-hidden="true" tabindex="-1"></a>  d</span>
+<span id="cb1-68"><a href="#cb1-68" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb1-69"><a href="#cb1-69" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-70"><a href="#cb1-70" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-71"><a href="#cb1-71" aria-hidden="true" tabindex="-1"></a>  <span class="co"># 1.5. Lectura de todos los archivos y asignación de sitio y fecha</span></span>
+<span id="cb1-72"><a href="#cb1-72" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-73"><a href="#cb1-73" aria-hidden="true" tabindex="-1"></a>recs      <span class="ot">&lt;-</span> <span class="fu">list</span>()</span>
+<span id="cb1-74"><a href="#cb1-74" aria-hidden="true" tabindex="-1"></a>problemas <span class="ot">&lt;-</span> <span class="fu">list</span>()</span>
+<span id="cb1-75"><a href="#cb1-75" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-76"><a href="#cb1-76" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> (id <span class="cf">in</span> <span class="fu">unique</span>(prom<span class="sc">$</span>drive_id)) {</span>
+<span id="cb1-77"><a href="#cb1-77" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-78"><a href="#cb1-78" aria-hidden="true" tabindex="-1"></a>  d <span class="ot">&lt;-</span> <span class="fu">leer_alfa</span>(id)</span>
+<span id="cb1-79"><a href="#cb1-79" aria-hidden="true" tabindex="-1"></a>  g <span class="ot">&lt;-</span> prom[prom<span class="sc">$</span>drive_id <span class="sc">==</span> id, ]</span>
+<span id="cb1-80"><a href="#cb1-80" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-81"><a href="#cb1-81" aria-hidden="true" tabindex="-1"></a>  <span class="cf">for</span> (k <span class="cf">in</span> <span class="fu">seq_len</span>(<span class="fu">nrow</span>(g))) {</span>
+<span id="cb1-82"><a href="#cb1-82" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-83"><a href="#cb1-83" aria-hidden="true" tabindex="-1"></a>    sub <span class="ot">&lt;-</span> d[<span class="sc">!</span><span class="fu">is.na</span>(d<span class="sc">$</span>sitio) <span class="sc">&amp;</span> d<span class="sc">$</span>sitio <span class="sc">==</span> g<span class="sc">$</span>sitio[k], ]</span>
+<span id="cb1-84"><a href="#cb1-84" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-85"><a href="#cb1-85" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> (<span class="fu">nrow</span>(sub) <span class="sc">==</span> <span class="dv">0</span>) {</span>
+<span id="cb1-86"><a href="#cb1-86" aria-hidden="true" tabindex="-1"></a>      problemas[[<span class="fu">length</span>(problemas) <span class="sc">+</span> <span class="dv">1</span>]] <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(id, <span class="at">sitio =</span> g<span class="sc">$</span>sitio[k])</span>
+<span id="cb1-87"><a href="#cb1-87" aria-hidden="true" tabindex="-1"></a>      <span class="cf">next</span></span>
+<span id="cb1-88"><a href="#cb1-88" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb1-89"><a href="#cb1-89" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-90"><a href="#cb1-90" aria-hidden="true" tabindex="-1"></a>    sub<span class="sc">$</span>pos      <span class="ot">&lt;-</span> <span class="fu">seq_len</span>(<span class="fu">nrow</span>(sub)) <span class="sc">-</span> <span class="dv">1</span></span>
+<span id="cb1-91"><a href="#cb1-91" aria-hidden="true" tabindex="-1"></a>    sub<span class="sc">$</span>n_site   <span class="ot">&lt;-</span> <span class="fu">nrow</span>(sub)</span>
+<span id="cb1-92"><a href="#cb1-92" aria-hidden="true" tabindex="-1"></a>    sub<span class="sc">$</span>fecha    <span class="ot">&lt;-</span> <span class="fu">as.Date</span>(g<span class="sc">$</span>fecha[k])</span>
+<span id="cb1-93"><a href="#cb1-93" aria-hidden="true" tabindex="-1"></a>    sub<span class="sc">$</span>tipo     <span class="ot">&lt;-</span> g<span class="sc">$</span>tipo[k]</span>
+<span id="cb1-94"><a href="#cb1-94" aria-hidden="true" tabindex="-1"></a>    sub<span class="sc">$</span>drive_id <span class="ot">&lt;-</span> id</span>
+<span id="cb1-95"><a href="#cb1-95" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-96"><a href="#cb1-96" aria-hidden="true" tabindex="-1"></a>    recs[[<span class="fu">length</span>(recs) <span class="sc">+</span> <span class="dv">1</span>]] <span class="ot">&lt;-</span> sub[, <span class="fu">c</span>(<span class="st">&quot;sitio&quot;</span>, <span class="st">&quot;fecha&quot;</span>, <span class="st">&quot;tipo&quot;</span>, <span class="st">&quot;drive_id&quot;</span>, <span class="st">&quot;pos&quot;</span>, <span class="st">&quot;n_site&quot;</span>, <span class="st">&quot;hora_file&quot;</span>,</span>
+<span id="cb1-97"><a href="#cb1-97" aria-hidden="true" tabindex="-1"></a>                                        <span class="fu">intersect</span>(IDX, <span class="fu">names</span>(sub)))]</span>
+<span id="cb1-98"><a href="#cb1-98" aria-hidden="true" tabindex="-1"></a>  }</span>
+<span id="cb1-99"><a href="#cb1-99" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb1-100"><a href="#cb1-100" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-101"><a href="#cb1-101" aria-hidden="true" tabindex="-1"></a>largo <span class="ot">&lt;-</span> <span class="fu">bind_rows</span>(recs)</span>
+<span id="cb1-102"><a href="#cb1-102" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-103"><a href="#cb1-103" aria-hidden="true" tabindex="-1"></a><span class="fu">cat</span>(<span class="st">&quot;Grabaciones:&quot;</span>, <span class="fu">nrow</span>(largo), <span class="st">&quot;| sitio-fecha:&quot;</span>, <span class="fu">nrow</span>(<span class="fu">distinct</span>(largo, sitio, fecha)),</span>
+<span id="cb1-104"><a href="#cb1-104" aria-hidden="true" tabindex="-1"></a>    <span class="st">&quot;| sitio-fecha sin datos:&quot;</span>, <span class="fu">length</span>(problemas), <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span>)</span></code></pre></div>
+<p>Validación contra los promedios diarios previos (diferencia máxima
+absoluta y coincidencia del número de grabaciones):</p>
+<div class="sourceCode" id="cb2"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>  <span class="co"># 1.6. Medias diarias recalculadas y unión con la tabla previa</span></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>chk <span class="ot">&lt;-</span> largo <span class="sc">%&gt;%</span></span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(sitio, fecha) <span class="sc">%&gt;%</span></span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(<span class="fu">across</span>(<span class="fu">c</span>(NDSI, ADI, ACI, BI), <span class="sc">~</span> <span class="fu">mean</span>(.x, <span class="at">na.rm =</span> <span class="cn">TRUE</span>)), <span class="at">n =</span> <span class="fu">n</span>(), <span class="at">.groups =</span> <span class="st">&quot;drop&quot;</span>) <span class="sc">%&gt;%</span></span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">inner_join</span>(prom <span class="sc">%&gt;%</span></span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a>               <span class="fu">mutate</span>(<span class="at">fecha =</span> <span class="fu">as.Date</span>(fecha)) <span class="sc">%&gt;%</span></span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a>               <span class="fu">select</span>(sitio, fecha, <span class="at">NDSI_p =</span> NDSI, <span class="at">ADI_p =</span> ADI, <span class="at">ACI_p =</span> ACI, <span class="at">BI_p =</span> BI, n_grabaciones),</span>
+<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a>             <span class="at">by =</span> <span class="fu">c</span>(<span class="st">&quot;sitio&quot;</span>, <span class="st">&quot;fecha&quot;</span>))</span>
+<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a>  <span class="co"># 1.7. Diferencia máxima por índice</span></span>
+<span id="cb2-14"><a href="#cb2-14" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-15"><a href="#cb2-15" aria-hidden="true" tabindex="-1"></a>ind_val <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="st">&quot;NDSI&quot;</span>, <span class="st">&quot;ADI&quot;</span>, <span class="st">&quot;ACI&quot;</span>, <span class="st">&quot;BI&quot;</span>)</span>
+<span id="cb2-16"><a href="#cb2-16" aria-hidden="true" tabindex="-1"></a>dif_max <span class="ot">&lt;-</span> <span class="fu">c</span>()</span>
+<span id="cb2-17"><a href="#cb2-17" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-18"><a href="#cb2-18" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> (i <span class="cf">in</span> <span class="dv">1</span><span class="sc">:</span><span class="fu">length</span>(ind_val)) {</span>
+<span id="cb2-19"><a href="#cb2-19" aria-hidden="true" tabindex="-1"></a>  v <span class="ot">&lt;-</span> ind_val[i]</span>
+<span id="cb2-20"><a href="#cb2-20" aria-hidden="true" tabindex="-1"></a>  dif_max[i] <span class="ot">&lt;-</span> <span class="fu">max</span>(<span class="fu">abs</span>(chk[[v]] <span class="sc">-</span> chk[[<span class="fu">paste0</span>(v, <span class="st">&quot;_p&quot;</span>)]]), <span class="at">na.rm =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb2-21"><a href="#cb2-21" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb2-22"><a href="#cb2-22" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-23"><a href="#cb2-23" aria-hidden="true" tabindex="-1"></a><span class="fu">names</span>(dif_max) <span class="ot">&lt;-</span> ind_val</span>
+<span id="cb2-24"><a href="#cb2-24" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-25"><a href="#cb2-25" aria-hidden="true" tabindex="-1"></a><span class="fu">data.frame</span>(<span class="at">indice =</span> ind_val,</span>
+<span id="cb2-26"><a href="#cb2-26" aria-hidden="true" tabindex="-1"></a>           <span class="at">dif_max =</span> dif_max,</span>
+<span id="cb2-27"><a href="#cb2-27" aria-hidden="true" tabindex="-1"></a>           <span class="at">n_coincide =</span> <span class="fu">mean</span>(chk<span class="sc">$</span>n <span class="sc">==</span> chk<span class="sc">$</span>n_grabaciones)) <span class="sc">%&gt;%</span></span>
+<span id="cb2-28"><a href="#cb2-28" aria-hidden="true" tabindex="-1"></a>  <span class="fu">tabla</span>(<span class="at">digitos =</span> <span class="dv">12</span>)</span>
+<span id="cb2-29"><a href="#cb2-29" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-30"><a href="#cb2-30" aria-hidden="true" tabindex="-1"></a><span class="fu">table</span>(<span class="at">grabaciones_por_dia =</span> <span class="fu">cut</span>(chk<span class="sc">$</span>n, <span class="fu">c</span>(<span class="dv">0</span>, <span class="dv">120</span>, <span class="dv">143</span>, <span class="dv">144</span>, <span class="cn">Inf</span>), <span class="at">labels =</span> <span class="fu">c</span>(<span class="st">&quot;&lt;121&quot;</span>, <span class="st">&quot;121-143&quot;</span>, <span class="st">&quot;144&quot;</span>, <span class="st">&quot;&gt;144&quot;</span>)))</span></code></pre></div>
+<h1 id="hora-salida-y-puesta-del-sol-momento-del-día">2. Hora, salida y
+puesta del sol, momento del día</h1>
+<p>Salida y puesta del sol con la aproximación de NOAA (ecuación del
+tiempo y declinación por serie de Fourier) para 23.633 S, 64.6 O, UTC-3.
+Momentos: amanecer desde 1 h antes hasta 2 h después de la salida; día
+hasta 1 h antes de la puesta; atardecer desde 1 h antes hasta 1 h
+después de la puesta; noche el resto.</p>
+<div class="sourceCode" id="cb3"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>  <span class="co"># 2.1. Coordenadas y huso horario</span></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>LAT <span class="ot">&lt;-</span> <span class="sc">-</span><span class="fl">23.633</span></span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>LON <span class="ot">&lt;-</span> <span class="sc">-</span><span class="fl">64.6</span></span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>TZ  <span class="ot">&lt;-</span> <span class="sc">-</span><span class="dv">3</span></span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a>  <span class="co"># 2.2. Salida y puesta del sol (aproximación de NOAA)</span></span>
+<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a>horas_sol <span class="ot">&lt;-</span> <span class="cf">function</span>(fecha) {</span>
+<span id="cb3-12"><a href="#cb3-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-13"><a href="#cb3-13" aria-hidden="true" tabindex="-1"></a>  n <span class="ot">&lt;-</span> <span class="fu">as.POSIXlt</span>(fecha)<span class="sc">$</span>yday <span class="sc">+</span> <span class="dv">1</span></span>
+<span id="cb3-14"><a href="#cb3-14" aria-hidden="true" tabindex="-1"></a>  g <span class="ot">&lt;-</span> <span class="dv">2</span> <span class="sc">*</span> pi <span class="sc">/</span> <span class="dv">365</span> <span class="sc">*</span> (n <span class="sc">-</span> <span class="dv">1</span>)</span>
+<span id="cb3-15"><a href="#cb3-15" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-16"><a href="#cb3-16" aria-hidden="true" tabindex="-1"></a>  eqt <span class="ot">&lt;-</span> <span class="fl">229.18</span> <span class="sc">*</span> (<span class="fl">0.000075</span> <span class="sc">+</span> <span class="fl">0.001868</span> <span class="sc">*</span> <span class="fu">cos</span>(g) <span class="sc">-</span> <span class="fl">0.032077</span> <span class="sc">*</span> <span class="fu">sin</span>(g) <span class="sc">-</span> <span class="fl">0.014615</span> <span class="sc">*</span> <span class="fu">cos</span>(<span class="dv">2</span> <span class="sc">*</span> g) <span class="sc">-</span> <span class="fl">0.040849</span> <span class="sc">*</span> <span class="fu">sin</span>(<span class="dv">2</span> <span class="sc">*</span> g))</span>
+<span id="cb3-17"><a href="#cb3-17" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-18"><a href="#cb3-18" aria-hidden="true" tabindex="-1"></a>  decl <span class="ot">&lt;-</span> <span class="fl">0.006918</span> <span class="sc">-</span> <span class="fl">0.399912</span> <span class="sc">*</span> <span class="fu">cos</span>(g) <span class="sc">+</span> <span class="fl">0.070257</span> <span class="sc">*</span> <span class="fu">sin</span>(g) <span class="sc">-</span> <span class="fl">0.006758</span> <span class="sc">*</span> <span class="fu">cos</span>(<span class="dv">2</span> <span class="sc">*</span> g) <span class="sc">+</span> <span class="fl">0.000907</span> <span class="sc">*</span> <span class="fu">sin</span>(<span class="dv">2</span> <span class="sc">*</span> g) <span class="sc">-</span></span>
+<span id="cb3-19"><a href="#cb3-19" aria-hidden="true" tabindex="-1"></a>    <span class="fl">0.002697</span> <span class="sc">*</span> <span class="fu">cos</span>(<span class="dv">3</span> <span class="sc">*</span> g) <span class="sc">+</span> <span class="fl">0.00148</span> <span class="sc">*</span> <span class="fu">sin</span>(<span class="dv">3</span> <span class="sc">*</span> g)</span>
+<span id="cb3-20"><a href="#cb3-20" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-21"><a href="#cb3-21" aria-hidden="true" tabindex="-1"></a>  ha <span class="ot">&lt;-</span> <span class="fu">acos</span>(<span class="fu">cos</span>(<span class="fl">90.833</span> <span class="sc">*</span> pi <span class="sc">/</span> <span class="dv">180</span>) <span class="sc">/</span> (<span class="fu">cos</span>(LAT <span class="sc">*</span> pi <span class="sc">/</span> <span class="dv">180</span>) <span class="sc">*</span> <span class="fu">cos</span>(decl)) <span class="sc">-</span> <span class="fu">tan</span>(LAT <span class="sc">*</span> pi <span class="sc">/</span> <span class="dv">180</span>) <span class="sc">*</span> <span class="fu">tan</span>(decl)) <span class="sc">*</span> <span class="dv">180</span> <span class="sc">/</span> pi</span>
+<span id="cb3-22"><a href="#cb3-22" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-23"><a href="#cb3-23" aria-hidden="true" tabindex="-1"></a>  <span class="fu">data.frame</span>(<span class="at">salida =</span> (<span class="dv">720</span> <span class="sc">-</span> <span class="dv">4</span> <span class="sc">*</span> (LON <span class="sc">+</span> ha) <span class="sc">-</span> eqt) <span class="sc">/</span> <span class="dv">60</span> <span class="sc">+</span> TZ,</span>
+<span id="cb3-24"><a href="#cb3-24" aria-hidden="true" tabindex="-1"></a>             <span class="at">puesta =</span> (<span class="dv">720</span> <span class="sc">-</span> <span class="dv">4</span> <span class="sc">*</span> (LON <span class="sc">-</span> ha) <span class="sc">-</span> eqt) <span class="sc">/</span> <span class="dv">60</span> <span class="sc">+</span> TZ)</span>
+<span id="cb3-25"><a href="#cb3-25" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb3-26"><a href="#cb3-26" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-27"><a href="#cb3-27" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-28"><a href="#cb3-28" aria-hidden="true" tabindex="-1"></a>  <span class="co"># 2.3. Momento del día</span></span>
+<span id="cb3-29"><a href="#cb3-29" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-30"><a href="#cb3-30" aria-hidden="true" tabindex="-1"></a>momento <span class="ot">&lt;-</span> <span class="cf">function</span>(h, sr, ss) {</span>
+<span id="cb3-31"><a href="#cb3-31" aria-hidden="true" tabindex="-1"></a>  <span class="fu">case_when</span>(<span class="fu">is.na</span>(h) <span class="sc">~</span> <span class="cn">NA_character_</span>,</span>
+<span id="cb3-32"><a href="#cb3-32" aria-hidden="true" tabindex="-1"></a>            h <span class="sc">&gt;=</span> sr <span class="sc">-</span> <span class="dv">1</span> <span class="sc">&amp;</span> h <span class="sc">&lt;</span> sr <span class="sc">+</span> <span class="dv">2</span> <span class="sc">~</span> <span class="st">&quot;amanecer&quot;</span>,</span>
+<span id="cb3-33"><a href="#cb3-33" aria-hidden="true" tabindex="-1"></a>            h <span class="sc">&gt;=</span> sr <span class="sc">+</span> <span class="dv">2</span> <span class="sc">&amp;</span> h <span class="sc">&lt;</span> ss <span class="sc">-</span> <span class="dv">1</span> <span class="sc">~</span> <span class="st">&quot;dia&quot;</span>,</span>
+<span id="cb3-34"><a href="#cb3-34" aria-hidden="true" tabindex="-1"></a>            h <span class="sc">&gt;=</span> ss <span class="sc">-</span> <span class="dv">1</span> <span class="sc">&amp;</span> h <span class="sc">&lt;</span> ss <span class="sc">+</span> <span class="dv">1</span> <span class="sc">~</span> <span class="st">&quot;atardecer&quot;</span>,</span>
+<span id="cb3-35"><a href="#cb3-35" aria-hidden="true" tabindex="-1"></a>            <span class="cn">TRUE</span> <span class="sc">~</span> <span class="st">&quot;noche&quot;</span>)</span>
+<span id="cb3-36"><a href="#cb3-36" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb3-37"><a href="#cb3-37" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-38"><a href="#cb3-38" aria-hidden="true" tabindex="-1"></a><span class="fu">rbind</span>(<span class="st">`</span><span class="at">23/12/2022</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">horas_sol</span>(<span class="fu">as.Date</span>(<span class="st">&quot;2022-12-23&quot;</span>)),</span>
+<span id="cb3-39"><a href="#cb3-39" aria-hidden="true" tabindex="-1"></a>      <span class="st">`</span><span class="at">16/06/2023</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">horas_sol</span>(<span class="fu">as.Date</span>(<span class="st">&quot;2023-06-16&quot;</span>))) <span class="sc">%&gt;%</span></span>
+<span id="cb3-40"><a href="#cb3-40" aria-hidden="true" tabindex="-1"></a>  <span class="fu">round</span>(<span class="dv">2</span>)</span>
+<span id="cb3-41"><a href="#cb3-41" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-42"><a href="#cb3-42" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-43"><a href="#cb3-43" aria-hidden="true" tabindex="-1"></a>  <span class="co"># 2.4. Hora y momento de cada grabación</span></span>
+<span id="cb3-44"><a href="#cb3-44" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-45"><a href="#cb3-45" aria-hidden="true" tabindex="-1"></a>largo <span class="ot">&lt;-</span> largo <span class="sc">%&gt;%</span></span>
+<span id="cb3-46"><a href="#cb3-46" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">hora =</span> <span class="fu">ifelse</span>(n_site <span class="sc">==</span> <span class="dv">144</span>, pos <span class="sc">/</span> <span class="dv">6</span>, hora_file)) <span class="sc">%&gt;%</span></span>
+<span id="cb3-47"><a href="#cb3-47" aria-hidden="true" tabindex="-1"></a>  <span class="fu">bind_cols</span>(<span class="fu">horas_sol</span>(largo<span class="sc">$</span>fecha)) <span class="sc">%&gt;%</span></span>
+<span id="cb3-48"><a href="#cb3-48" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">periodo =</span> <span class="fu">momento</span>(hora, salida, puesta),</span>
+<span id="cb3-49"><a href="#cb3-49" aria-hidden="true" tabindex="-1"></a>         <span class="at">logA =</span> <span class="fu">log10</span>(<span class="fu">pmax</span>(AnthroEnergy, <span class="fl">1e-12</span>)),</span>
+<span id="cb3-50"><a href="#cb3-50" aria-hidden="true" tabindex="-1"></a>         <span class="at">logB =</span> <span class="fu">log10</span>(<span class="fu">pmax</span>(BioEnergy, <span class="fl">1e-12</span>)))</span>
+<span id="cb3-51"><a href="#cb3-51" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-52"><a href="#cb3-52" aria-hidden="true" tabindex="-1"></a><span class="fu">table</span>(<span class="at">periodo =</span> largo<span class="sc">$</span>periodo, <span class="at">useNA =</span> <span class="st">&quot;ifany&quot;</span>)</span>
+<span id="cb3-53"><a href="#cb3-53" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-54"><a href="#cb3-54" aria-hidden="true" tabindex="-1"></a><span class="fu">write_csv</span>(largo, <span class="fu">ruta_salida</span>(<span class="st">&quot;acustica&quot;</span>, <span class="st">&quot;acusticos_por_grabacion.csv&quot;</span>))</span></code></pre></div>
+<h1 id="medias-diarias-por-momento-del-día">3. Medias diarias por
+momento del día</h1>
+<p>Una media por sitio, fecha y momento. Se exige una cobertura de al
+menos 60 % de las grabaciones esperadas para ese momento en esa fecha
+(144 ranuras de 10 min). El día completo usa todas las grabaciones del
+día.</p>
+<div class="sourceCode" id="cb4"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>V <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="st">&quot;logA&quot;</span>, <span class="st">&quot;logB&quot;</span>, <span class="st">&quot;NDSI&quot;</span>, <span class="st">&quot;ADI&quot;</span>, <span class="st">&quot;ACI&quot;</span>, <span class="st">&quot;BI&quot;</span>, <span class="st">&quot;Hf&quot;</span>, <span class="st">&quot;Ht&quot;</span>, <span class="st">&quot;ROItotal&quot;</span>)</span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>ranuras <span class="ot">&lt;-</span> (<span class="dv">0</span><span class="sc">:</span><span class="dv">143</span>) <span class="sc">/</span> <span class="dv">6</span></span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a>  <span class="co"># 3.1. Grabaciones esperadas por fecha y momento</span></span>
+<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a>fechas_unicas <span class="ot">&lt;-</span> <span class="fu">unique</span>(largo<span class="sc">$</span>fecha)</span>
+<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a>lista_esp <span class="ot">&lt;-</span> <span class="fu">vector</span>(<span class="st">&quot;list&quot;</span>)</span>
+<span id="cb4-11"><a href="#cb4-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-12"><a href="#cb4-12" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> (i <span class="cf">in</span> <span class="dv">1</span><span class="sc">:</span><span class="fu">length</span>(fechas_unicas)) {</span>
+<span id="cb4-13"><a href="#cb4-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-14"><a href="#cb4-14" aria-hidden="true" tabindex="-1"></a>  fe <span class="ot">&lt;-</span> fechas_unicas[i]</span>
+<span id="cb4-15"><a href="#cb4-15" aria-hidden="true" tabindex="-1"></a>  s  <span class="ot">&lt;-</span> <span class="fu">horas_sol</span>(fe)</span>
+<span id="cb4-16"><a href="#cb4-16" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-17"><a href="#cb4-17" aria-hidden="true" tabindex="-1"></a>  lista_esp[[i]] <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="at">fecha =</span> fe, <span class="at">periodo =</span> <span class="fu">momento</span>(ranuras, s<span class="sc">$</span>salida, s<span class="sc">$</span>puesta)) <span class="sc">%&gt;%</span></span>
+<span id="cb4-18"><a href="#cb4-18" aria-hidden="true" tabindex="-1"></a>    <span class="fu">count</span>(fecha, periodo, <span class="at">name =</span> <span class="st">&quot;n_esp&quot;</span>)</span>
+<span id="cb4-19"><a href="#cb4-19" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb4-20"><a href="#cb4-20" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-21"><a href="#cb4-21" aria-hidden="true" tabindex="-1"></a>esperadas <span class="ot">&lt;-</span> <span class="fu">bind_rows</span>(lista_esp)</span>
+<span id="cb4-22"><a href="#cb4-22" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-23"><a href="#cb4-23" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-24"><a href="#cb4-24" aria-hidden="true" tabindex="-1"></a>  <span class="co"># 3.2. Medias por momento (cobertura &gt;= 60 %)</span></span>
+<span id="cb4-25"><a href="#cb4-25" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-26"><a href="#cb4-26" aria-hidden="true" tabindex="-1"></a>por_momento <span class="ot">&lt;-</span> largo <span class="sc">%&gt;%</span></span>
+<span id="cb4-27"><a href="#cb4-27" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(<span class="sc">!</span><span class="fu">is.na</span>(periodo)) <span class="sc">%&gt;%</span></span>
+<span id="cb4-28"><a href="#cb4-28" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(sitio, tipo, fecha, periodo) <span class="sc">%&gt;%</span></span>
+<span id="cb4-29"><a href="#cb4-29" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(<span class="at">n =</span> <span class="fu">n</span>(), <span class="fu">across</span>(<span class="fu">all_of</span>(V), <span class="sc">~</span> <span class="fu">mean</span>(.x, <span class="at">na.rm =</span> <span class="cn">TRUE</span>)), <span class="at">.groups =</span> <span class="st">&quot;drop&quot;</span>) <span class="sc">%&gt;%</span></span>
+<span id="cb4-30"><a href="#cb4-30" aria-hidden="true" tabindex="-1"></a>  <span class="fu">left_join</span>(esperadas, <span class="at">by =</span> <span class="fu">c</span>(<span class="st">&quot;fecha&quot;</span>, <span class="st">&quot;periodo&quot;</span>)) <span class="sc">%&gt;%</span></span>
+<span id="cb4-31"><a href="#cb4-31" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">cobertura =</span> n <span class="sc">/</span> n_esp) <span class="sc">%&gt;%</span></span>
+<span id="cb4-32"><a href="#cb4-32" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(cobertura <span class="sc">&gt;=</span> <span class="fl">0.6</span>)</span>
+<span id="cb4-33"><a href="#cb4-33" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-34"><a href="#cb4-34" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-35"><a href="#cb4-35" aria-hidden="true" tabindex="-1"></a>  <span class="co"># 3.3. Medias del día completo</span></span>
+<span id="cb4-36"><a href="#cb4-36" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-37"><a href="#cb4-37" aria-hidden="true" tabindex="-1"></a>dia_completo <span class="ot">&lt;-</span> largo <span class="sc">%&gt;%</span></span>
+<span id="cb4-38"><a href="#cb4-38" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(sitio, tipo, fecha) <span class="sc">%&gt;%</span></span>
+<span id="cb4-39"><a href="#cb4-39" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(<span class="at">n =</span> <span class="fu">n</span>(), <span class="fu">across</span>(<span class="fu">all_of</span>(V), <span class="sc">~</span> <span class="fu">mean</span>(.x, <span class="at">na.rm =</span> <span class="cn">TRUE</span>)), <span class="at">.groups =</span> <span class="st">&quot;drop&quot;</span>) <span class="sc">%&gt;%</span></span>
+<span id="cb4-40"><a href="#cb4-40" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">periodo =</span> <span class="st">&quot;dia_completo&quot;</span>, <span class="at">cobertura =</span> n <span class="sc">/</span> <span class="dv">144</span>)</span>
+<span id="cb4-41"><a href="#cb4-41" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-42"><a href="#cb4-42" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-43"><a href="#cb4-43" aria-hidden="true" tabindex="-1"></a>  <span class="co"># 3.4. Tabla conjunta</span></span>
+<span id="cb4-44"><a href="#cb4-44" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-45"><a href="#cb4-45" aria-hidden="true" tabindex="-1"></a>tab <span class="ot">&lt;-</span> <span class="fu">bind_rows</span>(dia_completo, por_momento)</span>
+<span id="cb4-46"><a href="#cb4-46" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-47"><a href="#cb4-47" aria-hidden="true" tabindex="-1"></a><span class="fu">write_csv</span>(tab, <span class="fu">ruta_salida</span>(<span class="st">&quot;acustica&quot;</span>, <span class="st">&quot;acusticos_por_periodo_diario.csv&quot;</span>))</span>
+<span id="cb4-48"><a href="#cb4-48" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-49"><a href="#cb4-49" aria-hidden="true" tabindex="-1"></a><span class="fu">count</span>(tab, periodo) <span class="sc">%&gt;%</span> <span class="fu">tabla</span>()</span></code></pre></div>
+<p>Contrastes diarios por sitio (energía antrópica y biológica en escala
+log10 y NDSI, tarde 12 a 17 h contra noche 0 a 4 h):</p>
+<div class="sourceCode" id="cb5"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>  <span class="co"># 3.5. Contrastes tarde menos noche por sitio</span></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>L <span class="ot">&lt;-</span> largo <span class="sc">%&gt;%</span></span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(<span class="sc">!</span><span class="fu">is.na</span>(hora)) <span class="sc">%&gt;%</span></span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">logBA =</span> logB <span class="sc">-</span> logA)</span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a>ventana <span class="ot">&lt;-</span> <span class="cf">function</span>(x, a, b) x[x<span class="sc">$</span>hora <span class="sc">&gt;=</span> a <span class="sc">&amp;</span> x<span class="sc">$</span>hora <span class="sc">&lt;</span> b, ]</span>
+<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a>contrastes <span class="ot">&lt;-</span> L <span class="sc">%&gt;%</span></span>
+<span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(sitio, tipo) <span class="sc">%&gt;%</span></span>
+<span id="cb5-12"><a href="#cb5-12" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_modify</span>(<span class="cf">function</span>(g, k) {</span>
+<span id="cb5-13"><a href="#cb5-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-14"><a href="#cb5-14" aria-hidden="true" tabindex="-1"></a>    tarde <span class="ot">&lt;-</span> <span class="fu">ventana</span>(g, <span class="dv">12</span>, <span class="dv">17</span>)</span>
+<span id="cb5-15"><a href="#cb5-15" aria-hidden="true" tabindex="-1"></a>    noche <span class="ot">&lt;-</span> <span class="fu">ventana</span>(g, <span class="dv">0</span>, <span class="dv">4</span>)</span>
+<span id="cb5-16"><a href="#cb5-16" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-17"><a href="#cb5-17" aria-hidden="true" tabindex="-1"></a>    <span class="fu">data.frame</span>(<span class="at">amp_logA_tarde_menos_noche =</span> <span class="fu">mean</span>(tarde<span class="sc">$</span>logA) <span class="sc">-</span> <span class="fu">mean</span>(noche<span class="sc">$</span>logA),</span>
+<span id="cb5-18"><a href="#cb5-18" aria-hidden="true" tabindex="-1"></a>               <span class="at">amp_logB_tarde_menos_noche =</span> <span class="fu">mean</span>(tarde<span class="sc">$</span>logB) <span class="sc">-</span> <span class="fu">mean</span>(noche<span class="sc">$</span>logB),</span>
+<span id="cb5-19"><a href="#cb5-19" aria-hidden="true" tabindex="-1"></a>               <span class="at">logBA_noche =</span> <span class="fu">mean</span>(noche<span class="sc">$</span>logBA),</span>
+<span id="cb5-20"><a href="#cb5-20" aria-hidden="true" tabindex="-1"></a>               <span class="at">logBA_tarde =</span> <span class="fu">mean</span>(tarde<span class="sc">$</span>logBA),</span>
+<span id="cb5-21"><a href="#cb5-21" aria-hidden="true" tabindex="-1"></a>               <span class="at">NDSI_noche =</span> <span class="fu">mean</span>(noche<span class="sc">$</span>NDSI),</span>
+<span id="cb5-22"><a href="#cb5-22" aria-hidden="true" tabindex="-1"></a>               <span class="at">NDSI_tarde =</span> <span class="fu">mean</span>(tarde<span class="sc">$</span>NDSI))</span>
+<span id="cb5-23"><a href="#cb5-23" aria-hidden="true" tabindex="-1"></a>  }) <span class="sc">%&gt;%</span></span>
+<span id="cb5-24"><a href="#cb5-24" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ungroup</span>() <span class="sc">%&gt;%</span></span>
+<span id="cb5-25"><a href="#cb5-25" aria-hidden="true" tabindex="-1"></a>  <span class="fu">arrange</span>(tipo, sitio)</span>
+<span id="cb5-26"><a href="#cb5-26" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-27"><a href="#cb5-27" aria-hidden="true" tabindex="-1"></a><span class="fu">write_csv</span>(contrastes, <span class="fu">ruta_salida</span>(<span class="st">&quot;acustica&quot;</span>, <span class="st">&quot;contrastes_diarios_por_sitio.csv&quot;</span>))</span>
+<span id="cb5-28"><a href="#cb5-28" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-29"><a href="#cb5-29" aria-hidden="true" tabindex="-1"></a><span class="fu">tabla</span>(contrastes)</span>
+<span id="cb5-30"><a href="#cb5-30" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-31"><a href="#cb5-31" aria-hidden="true" tabindex="-1"></a>contrastes <span class="sc">%&gt;%</span></span>
+<span id="cb5-32"><a href="#cb5-32" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(tipo) <span class="sc">%&gt;%</span></span>
+<span id="cb5-33"><a href="#cb5-33" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(<span class="fu">across</span>(<span class="fu">where</span>(is.numeric), mean)) <span class="sc">%&gt;%</span></span>
+<span id="cb5-34"><a href="#cb5-34" aria-hidden="true" tabindex="-1"></a>  <span class="fu">tabla</span>()</span></code></pre></div>
+<h1 id="gamm-por-momento-del-día">4. GAMM por momento del día</h1>
+<p>Para cada índice (NDSI, ADI, BI, Hf) y momento: índice diario ~ tipo
++ s(días, por tipo, k = 8), intercepto aleatorio de sitio y CAR1 en días
+(<code>mgcv::gamm</code>). Si el ajuste con CAR1 no converge se ajusta
+sin correlación.</p>
+<ul>
+<li>Nivel: razón de verosimilitudes (ML) entre <code>y ~ s(días)</code>
+y <code>y ~ tipo + s(días)</code>.</li>
+<li>Trayectoria: razón de verosimilitudes (ML) entre
+<code>y ~ tipo + s(días)</code> y
+<code>y ~ tipo + s(días, por tipo)</code>.</li>
+<li>Diferencia BF menos NF promediada en cuatro períodos del año, con el
+modelo REML.</li>
+<li>Corrección de Benjamini y Hochberg sobre las 20 pruebas de cada
+familia.</li>
+</ul>
+<div class="sourceCode" id="cb6"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>  <span class="co"># 4.1. Tiempo y períodos del año</span></span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>ORIG <span class="ot">&lt;-</span> <span class="fu">as.Date</span>(<span class="st">&quot;2022-12-23&quot;</span>)</span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a>tab <span class="ot">&lt;-</span> tab <span class="sc">%&gt;%</span></span>
+<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">dias =</span> <span class="fu">as.numeric</span>(fecha <span class="sc">-</span> ORIG),</span>
+<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a>         <span class="at">tipo =</span> <span class="fu">factor</span>(tipo, <span class="at">levels =</span> TIPOS),</span>
+<span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a>         <span class="at">sitio =</span> <span class="fu">factor</span>(sitio))</span>
+<span id="cb6-10"><a href="#cb6-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-11"><a href="#cb6-11" aria-hidden="true" tabindex="-1"></a>PER <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="at">p =</span> <span class="fu">c</span>(<span class="st">&quot;Dic-Ene&quot;</span>, <span class="st">&quot;Feb-Mar&quot;</span>, <span class="st">&quot;May-Ago&quot;</span>, <span class="st">&quot;Sep-Nov&quot;</span>),</span>
+<span id="cb6-12"><a href="#cb6-12" aria-hidden="true" tabindex="-1"></a>                  <span class="at">ini =</span> <span class="fu">as.Date</span>(<span class="fu">c</span>(<span class="st">&quot;2022-12-23&quot;</span>, <span class="st">&quot;2023-02-01&quot;</span>, <span class="st">&quot;2023-05-01&quot;</span>, <span class="st">&quot;2023-09-01&quot;</span>)),</span>
+<span id="cb6-13"><a href="#cb6-13" aria-hidden="true" tabindex="-1"></a>                  <span class="at">fin =</span> <span class="fu">as.Date</span>(<span class="fu">c</span>(<span class="st">&quot;2023-01-31&quot;</span>, <span class="st">&quot;2023-03-31&quot;</span>, <span class="st">&quot;2023-08-31&quot;</span>, <span class="st">&quot;2023-11-18&quot;</span>)))</span>
+<span id="cb6-14"><a href="#cb6-14" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-15"><a href="#cb6-15" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-16"><a href="#cb6-16" aria-hidden="true" tabindex="-1"></a>  <span class="co"># 4.2. Ajuste de un índice en un momento del día</span></span>
+<span id="cb6-17"><a href="#cb6-17" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-18"><a href="#cb6-18" aria-hidden="true" tabindex="-1"></a>ajuste_momento <span class="ot">&lt;-</span> <span class="cf">function</span>(x) {</span>
+<span id="cb6-19"><a href="#cb6-19" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-20"><a href="#cb6-20" aria-hidden="true" tabindex="-1"></a>  aj <span class="ot">&lt;-</span> <span class="cf">function</span>(f, m, cor) {</span>
+<span id="cb6-21"><a href="#cb6-21" aria-hidden="true" tabindex="-1"></a>    <span class="fu">tryCatch</span>(<span class="fu">gamm</span>(f,</span>
+<span id="cb6-22"><a href="#cb6-22" aria-hidden="true" tabindex="-1"></a>                  <span class="at">data =</span> x,</span>
+<span id="cb6-23"><a href="#cb6-23" aria-hidden="true" tabindex="-1"></a>                  <span class="at">method =</span> m,</span>
+<span id="cb6-24"><a href="#cb6-24" aria-hidden="true" tabindex="-1"></a>                  <span class="at">random =</span> <span class="fu">list</span>(<span class="at">sitio =</span> <span class="sc">~</span><span class="dv">1</span>),</span>
+<span id="cb6-25"><a href="#cb6-25" aria-hidden="true" tabindex="-1"></a>                  <span class="at">correlation =</span> <span class="cf">if</span> (cor) <span class="fu">corCAR1</span>(<span class="at">form =</span> <span class="sc">~</span> dias <span class="sc">|</span> sitio) <span class="cf">else</span> <span class="cn">NULL</span>,</span>
+<span id="cb6-26"><a href="#cb6-26" aria-hidden="true" tabindex="-1"></a>                  <span class="at">control =</span> CONTROL_LME),</span>
+<span id="cb6-27"><a href="#cb6-27" aria-hidden="true" tabindex="-1"></a>             <span class="at">error =</span> <span class="cf">function</span>(e) <span class="cn">NULL</span>)</span>
+<span id="cb6-28"><a href="#cb6-28" aria-hidden="true" tabindex="-1"></a>  }</span>
+<span id="cb6-29"><a href="#cb6-29" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-30"><a href="#cb6-30" aria-hidden="true" tabindex="-1"></a>  f1 <span class="ot">&lt;-</span> y <span class="sc">~</span> tipo <span class="sc">+</span> <span class="fu">s</span>(dias, <span class="at">by =</span> tipo, <span class="at">k =</span> <span class="dv">8</span>)</span>
+<span id="cb6-31"><a href="#cb6-31" aria-hidden="true" tabindex="-1"></a>  f0 <span class="ot">&lt;-</span> y <span class="sc">~</span> tipo <span class="sc">+</span> <span class="fu">s</span>(dias, <span class="at">k =</span> <span class="dv">8</span>)</span>
+<span id="cb6-32"><a href="#cb6-32" aria-hidden="true" tabindex="-1"></a>  fn <span class="ot">&lt;-</span> y <span class="sc">~</span> <span class="fu">s</span>(dias, <span class="at">k =</span> <span class="dv">8</span>)</span>
+<span id="cb6-33"><a href="#cb6-33" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-34"><a href="#cb6-34" aria-hidden="true" tabindex="-1"></a>  cor <span class="ot">&lt;-</span> <span class="cn">TRUE</span></span>
+<span id="cb6-35"><a href="#cb6-35" aria-hidden="true" tabindex="-1"></a>  m1 <span class="ot">&lt;-</span> <span class="fu">aj</span>(f1, <span class="st">&quot;ML&quot;</span>, <span class="cn">TRUE</span>)</span>
+<span id="cb6-36"><a href="#cb6-36" aria-hidden="true" tabindex="-1"></a>  m0 <span class="ot">&lt;-</span> <span class="fu">aj</span>(f0, <span class="st">&quot;ML&quot;</span>, <span class="cn">TRUE</span>)</span>
+<span id="cb6-37"><a href="#cb6-37" aria-hidden="true" tabindex="-1"></a>  mn <span class="ot">&lt;-</span> <span class="fu">aj</span>(fn, <span class="st">&quot;ML&quot;</span>, <span class="cn">TRUE</span>)</span>
+<span id="cb6-38"><a href="#cb6-38" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-39"><a href="#cb6-39" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> (<span class="fu">is.null</span>(m1) <span class="sc">||</span> <span class="fu">is.null</span>(m0) <span class="sc">||</span> <span class="fu">is.null</span>(mn)) {</span>
+<span id="cb6-40"><a href="#cb6-40" aria-hidden="true" tabindex="-1"></a>    cor <span class="ot">&lt;-</span> <span class="cn">FALSE</span></span>
+<span id="cb6-41"><a href="#cb6-41" aria-hidden="true" tabindex="-1"></a>    m1 <span class="ot">&lt;-</span> <span class="fu">aj</span>(f1, <span class="st">&quot;ML&quot;</span>, <span class="cn">FALSE</span>)</span>
+<span id="cb6-42"><a href="#cb6-42" aria-hidden="true" tabindex="-1"></a>    m0 <span class="ot">&lt;-</span> <span class="fu">aj</span>(f0, <span class="st">&quot;ML&quot;</span>, <span class="cn">FALSE</span>)</span>
+<span id="cb6-43"><a href="#cb6-43" aria-hidden="true" tabindex="-1"></a>    mn <span class="ot">&lt;-</span> <span class="fu">aj</span>(fn, <span class="st">&quot;ML&quot;</span>, <span class="cn">FALSE</span>)</span>
+<span id="cb6-44"><a href="#cb6-44" aria-hidden="true" tabindex="-1"></a>  }</span>
+<span id="cb6-45"><a href="#cb6-45" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-46"><a href="#cb6-46" aria-hidden="true" tabindex="-1"></a>  mr <span class="ot">&lt;-</span> <span class="fu">aj</span>(f1, <span class="st">&quot;REML&quot;</span>, cor)</span>
+<span id="cb6-47"><a href="#cb6-47" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> (<span class="fu">is.null</span>(mr)) mr <span class="ot">&lt;-</span> m1</span>
+<span id="cb6-48"><a href="#cb6-48" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-49"><a href="#cb6-49" aria-hidden="true" tabindex="-1"></a>  lr <span class="ot">&lt;-</span> <span class="cf">function</span>(a, b) <span class="fu">anova</span>(a<span class="sc">$</span>lme, b<span class="sc">$</span>lme)<span class="sc">$</span><span class="st">`</span><span class="at">p-value</span><span class="st">`</span>[<span class="dv">2</span>]</span>
+<span id="cb6-50"><a href="#cb6-50" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-51"><a href="#cb6-51" aria-hidden="true" tabindex="-1"></a>  g   <span class="ot">&lt;-</span> mr<span class="sc">$</span>gam</span>
+<span id="cb6-52"><a href="#cb6-52" aria-hidden="true" tabindex="-1"></a>  rng <span class="ot">&lt;-</span> <span class="fu">range</span>(x<span class="sc">$</span>dias[x<span class="sc">$</span>tipo <span class="sc">%in%</span> <span class="fu">c</span>(<span class="st">&quot;BF&quot;</span>, <span class="st">&quot;NF&quot;</span>)])</span>
+<span id="cb6-53"><a href="#cb6-53" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-54"><a href="#cb6-54" aria-hidden="true" tabindex="-1"></a>  <span class="co"># Diferencia BF - NF por período del año</span></span>
+<span id="cb6-55"><a href="#cb6-55" aria-hidden="true" tabindex="-1"></a>  lista_difs <span class="ot">&lt;-</span> <span class="fu">vector</span>(<span class="st">&quot;list&quot;</span>)</span>
+<span id="cb6-56"><a href="#cb6-56" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-57"><a href="#cb6-57" aria-hidden="true" tabindex="-1"></a>  <span class="cf">for</span> (k <span class="cf">in</span> <span class="fu">seq_len</span>(<span class="fu">nrow</span>(PER))) {</span>
+<span id="cb6-58"><a href="#cb6-58" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-59"><a href="#cb6-59" aria-hidden="true" tabindex="-1"></a>    d <span class="ot">&lt;-</span> <span class="fu">seq</span>(<span class="fu">as.numeric</span>(PER<span class="sc">$</span>ini[k] <span class="sc">-</span> ORIG), <span class="fu">as.numeric</span>(PER<span class="sc">$</span>fin[k] <span class="sc">-</span> ORIG))</span>
+<span id="cb6-60"><a href="#cb6-60" aria-hidden="true" tabindex="-1"></a>    d <span class="ot">&lt;-</span> d[d <span class="sc">&gt;=</span> rng[<span class="dv">1</span>] <span class="sc">&amp;</span> d <span class="sc">&lt;=</span> rng[<span class="dv">2</span>]]</span>
+<span id="cb6-61"><a href="#cb6-61" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-62"><a href="#cb6-62" aria-hidden="true" tabindex="-1"></a>    X1 <span class="ot">&lt;-</span> <span class="fu">predict</span>(g, <span class="fu">data.frame</span>(<span class="at">dias =</span> d, <span class="at">tipo =</span> <span class="fu">factor</span>(<span class="st">&quot;BF&quot;</span>, <span class="at">levels =</span> TIPOS)), <span class="at">type =</span> <span class="st">&quot;lpmatrix&quot;</span>)</span>
+<span id="cb6-63"><a href="#cb6-63" aria-hidden="true" tabindex="-1"></a>    X0 <span class="ot">&lt;-</span> <span class="fu">predict</span>(g, <span class="fu">data.frame</span>(<span class="at">dias =</span> d, <span class="at">tipo =</span> <span class="fu">factor</span>(<span class="st">&quot;NF&quot;</span>, <span class="at">levels =</span> TIPOS)), <span class="at">type =</span> <span class="st">&quot;lpmatrix&quot;</span>)</span>
+<span id="cb6-64"><a href="#cb6-64" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-65"><a href="#cb6-65" aria-hidden="true" tabindex="-1"></a>    a   <span class="ot">&lt;-</span> <span class="fu">colMeans</span>(X1 <span class="sc">-</span> X0)</span>
+<span id="cb6-66"><a href="#cb6-66" aria-hidden="true" tabindex="-1"></a>    est <span class="ot">&lt;-</span> <span class="fu">sum</span>(a <span class="sc">*</span> <span class="fu">coef</span>(g))</span>
+<span id="cb6-67"><a href="#cb6-67" aria-hidden="true" tabindex="-1"></a>    se  <span class="ot">&lt;-</span> <span class="fu">sqrt</span>(<span class="fu">drop</span>(<span class="fu">t</span>(a) <span class="sc">%*%</span> <span class="fu">vcov</span>(g) <span class="sc">%*%</span> a))</span>
+<span id="cb6-68"><a href="#cb6-68" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-69"><a href="#cb6-69" aria-hidden="true" tabindex="-1"></a>    lista_difs[[k]] <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="at">periodo_anual =</span> PER<span class="sc">$</span>p[k],</span>
+<span id="cb6-70"><a href="#cb6-70" aria-hidden="true" tabindex="-1"></a>                                  <span class="at">dif_BF_NF =</span> est,</span>
+<span id="cb6-71"><a href="#cb6-71" aria-hidden="true" tabindex="-1"></a>                                  <span class="at">IC95_inf =</span> est <span class="sc">-</span> <span class="fl">1.96</span> <span class="sc">*</span> se,</span>
+<span id="cb6-72"><a href="#cb6-72" aria-hidden="true" tabindex="-1"></a>                                  <span class="at">IC95_sup =</span> est <span class="sc">+</span> <span class="fl">1.96</span> <span class="sc">*</span> se)</span>
+<span id="cb6-73"><a href="#cb6-73" aria-hidden="true" tabindex="-1"></a>  }</span>
+<span id="cb6-74"><a href="#cb6-74" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-75"><a href="#cb6-75" aria-hidden="true" tabindex="-1"></a>  <span class="fu">list</span>(<span class="at">cor =</span> cor,</span>
+<span id="cb6-76"><a href="#cb6-76" aria-hidden="true" tabindex="-1"></a>       <span class="at">p_tray =</span> <span class="fu">lr</span>(m0, m1),</span>
+<span id="cb6-77"><a href="#cb6-77" aria-hidden="true" tabindex="-1"></a>       <span class="at">p_nivel =</span> <span class="fu">lr</span>(mn, m0),</span>
+<span id="cb6-78"><a href="#cb6-78" aria-hidden="true" tabindex="-1"></a>       <span class="at">r2 =</span> <span class="fu">summary</span>(g)<span class="sc">$</span>r.sq,</span>
+<span id="cb6-79"><a href="#cb6-79" aria-hidden="true" tabindex="-1"></a>       <span class="at">difs =</span> <span class="fu">bind_rows</span>(lista_difs))</span>
+<span id="cb6-80"><a href="#cb6-80" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb6-81"><a href="#cb6-81" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-82"><a href="#cb6-82" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-83"><a href="#cb6-83" aria-hidden="true" tabindex="-1"></a>  <span class="co"># 4.3. Ajuste para cada índice y momento</span></span>
+<span id="cb6-84"><a href="#cb6-84" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-85"><a href="#cb6-85" aria-hidden="true" tabindex="-1"></a>res  <span class="ot">&lt;-</span> <span class="fu">list</span>()</span>
+<span id="cb6-86"><a href="#cb6-86" aria-hidden="true" tabindex="-1"></a>difs <span class="ot">&lt;-</span> <span class="fu">list</span>()</span>
+<span id="cb6-87"><a href="#cb6-87" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-88"><a href="#cb6-88" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> (v <span class="cf">in</span> <span class="fu">c</span>(<span class="st">&quot;NDSI&quot;</span>, <span class="st">&quot;ADI&quot;</span>, <span class="st">&quot;BI&quot;</span>, <span class="st">&quot;Hf&quot;</span>)) {</span>
+<span id="cb6-89"><a href="#cb6-89" aria-hidden="true" tabindex="-1"></a>  <span class="cf">for</span> (p <span class="cf">in</span> <span class="fu">c</span>(<span class="st">&quot;dia_completo&quot;</span>, <span class="st">&quot;noche&quot;</span>, <span class="st">&quot;amanecer&quot;</span>, <span class="st">&quot;dia&quot;</span>, <span class="st">&quot;atardecer&quot;</span>)) {</span>
+<span id="cb6-90"><a href="#cb6-90" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-91"><a href="#cb6-91" aria-hidden="true" tabindex="-1"></a>    x <span class="ot">&lt;-</span> tab[tab<span class="sc">$</span>periodo <span class="sc">==</span> p <span class="sc">&amp;</span> <span class="sc">!</span><span class="fu">is.na</span>(tab[[v]]), ]</span>
+<span id="cb6-92"><a href="#cb6-92" aria-hidden="true" tabindex="-1"></a>    x<span class="sc">$</span>y <span class="ot">&lt;-</span> x[[v]]</span>
+<span id="cb6-93"><a href="#cb6-93" aria-hidden="true" tabindex="-1"></a>    x <span class="ot">&lt;-</span> x[<span class="fu">order</span>(x<span class="sc">$</span>sitio, x<span class="sc">$</span>dias), ]</span>
+<span id="cb6-94"><a href="#cb6-94" aria-hidden="true" tabindex="-1"></a>    x<span class="sc">$</span>sitio <span class="ot">&lt;-</span> <span class="fu">droplevels</span>(x<span class="sc">$</span>sitio)</span>
+<span id="cb6-95"><a href="#cb6-95" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-96"><a href="#cb6-96" aria-hidden="true" tabindex="-1"></a>    r <span class="ot">&lt;-</span> <span class="fu">ajuste_momento</span>(x)</span>
+<span id="cb6-97"><a href="#cb6-97" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-98"><a href="#cb6-98" aria-hidden="true" tabindex="-1"></a>    res[[<span class="fu">length</span>(res) <span class="sc">+</span> <span class="dv">1</span>]] <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="at">indice =</span> v,</span>
+<span id="cb6-99"><a href="#cb6-99" aria-hidden="true" tabindex="-1"></a>                                         <span class="at">momento =</span> p,</span>
+<span id="cb6-100"><a href="#cb6-100" aria-hidden="true" tabindex="-1"></a>                                         <span class="at">n =</span> <span class="fu">nrow</span>(x),</span>
+<span id="cb6-101"><a href="#cb6-101" aria-hidden="true" tabindex="-1"></a>                                         <span class="at">con_CAR1 =</span> r<span class="sc">$</span>cor,</span>
+<span id="cb6-102"><a href="#cb6-102" aria-hidden="true" tabindex="-1"></a>                                         <span class="at">R2_aj =</span> r<span class="sc">$</span>r2,</span>
+<span id="cb6-103"><a href="#cb6-103" aria-hidden="true" tabindex="-1"></a>                                         <span class="at">p_trayectoria =</span> r<span class="sc">$</span>p_tray,</span>
+<span id="cb6-104"><a href="#cb6-104" aria-hidden="true" tabindex="-1"></a>                                         <span class="at">p_nivel =</span> r<span class="sc">$</span>p_nivel)</span>
+<span id="cb6-105"><a href="#cb6-105" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-106"><a href="#cb6-106" aria-hidden="true" tabindex="-1"></a>    difs[[<span class="fu">length</span>(difs) <span class="sc">+</span> <span class="dv">1</span>]] <span class="ot">&lt;-</span> <span class="fu">cbind</span>(<span class="at">indice =</span> v, <span class="at">momento =</span> p, r<span class="sc">$</span>difs)</span>
+<span id="cb6-107"><a href="#cb6-107" aria-hidden="true" tabindex="-1"></a>  }</span>
+<span id="cb6-108"><a href="#cb6-108" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb6-109"><a href="#cb6-109" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-110"><a href="#cb6-110" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-111"><a href="#cb6-111" aria-hidden="true" tabindex="-1"></a>  <span class="co"># 4.4. Tablas y guardado</span></span>
+<span id="cb6-112"><a href="#cb6-112" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-113"><a href="#cb6-113" aria-hidden="true" tabindex="-1"></a>gamm_mom <span class="ot">&lt;-</span> <span class="fu">bind_rows</span>(res) <span class="sc">%&gt;%</span></span>
+<span id="cb6-114"><a href="#cb6-114" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">p_nivel_FDR =</span> <span class="fu">p.adjust</span>(p_nivel, <span class="st">&quot;BH&quot;</span>),</span>
+<span id="cb6-115"><a href="#cb6-115" aria-hidden="true" tabindex="-1"></a>         <span class="at">p_tray_FDR =</span> <span class="fu">p.adjust</span>(p_trayectoria, <span class="st">&quot;BH&quot;</span>))</span>
+<span id="cb6-116"><a href="#cb6-116" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-117"><a href="#cb6-117" aria-hidden="true" tabindex="-1"></a>gamm_dif <span class="ot">&lt;-</span> <span class="fu">bind_rows</span>(difs)</span>
+<span id="cb6-118"><a href="#cb6-118" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-119"><a href="#cb6-119" aria-hidden="true" tabindex="-1"></a><span class="fu">write_csv</span>(gamm_mom, <span class="fu">ruta_salida</span>(<span class="st">&quot;acustica&quot;</span>, <span class="st">&quot;gamm_por_momento_del_dia.csv&quot;</span>))</span>
+<span id="cb6-120"><a href="#cb6-120" aria-hidden="true" tabindex="-1"></a><span class="fu">write_csv</span>(gamm_dif, <span class="fu">ruta_salida</span>(<span class="st">&quot;acustica&quot;</span>, <span class="st">&quot;gamm_dif_BF_NF_por_periodo.csv&quot;</span>))</span>
+<span id="cb6-121"><a href="#cb6-121" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-122"><a href="#cb6-122" aria-hidden="true" tabindex="-1"></a><span class="fu">tabla</span>(gamm_mom)</span></code></pre></div>
+<p>Diferencias BF menos NF del NDSI por momento y período del año (IC 95
+%):</p>
+<div class="sourceCode" id="cb7"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>gamm_dif <span class="sc">%&gt;%</span></span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(indice <span class="sc">==</span> <span class="st">&quot;NDSI&quot;</span>) <span class="sc">%&gt;%</span></span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">tabla</span>()</span></code></pre></div>
+<p>Medias de NDSI nocturno por sitio (día completo de grabación):</p>
+<div class="sourceCode" id="cb8"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>tab <span class="sc">%&gt;%</span></span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(periodo <span class="sc">==</span> <span class="st">&quot;noche&quot;</span>) <span class="sc">%&gt;%</span></span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(tipo, sitio) <span class="sc">%&gt;%</span></span>
+<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(<span class="at">NDSI_noche =</span> <span class="fu">mean</span>(NDSI), <span class="at">n_dias =</span> <span class="fu">n</span>(), <span class="at">.groups =</span> <span class="st">&quot;drop&quot;</span>) <span class="sc">%&gt;%</span></span>
+<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">tabla</span>()</span></code></pre></div>
+<p><strong>Nota de reproducibilidad.</strong> Con la versión de
+<code>mgcv</code>/<code>nlme</code> de este entorno, el modelo de BI en
+el momento “día” no converge con CAR1 y se ajusta sin correlación; en la
+corrida anterior convergió con CAR1 (p nivel 0.096 contra 0.140 aquí).
+Ese cambio modifica levemente los p corregidos de otras filas de la
+misma familia, pero ningún valor de NDSI ni la trayectoria de ADI al
+amanecer.</p>
+<h1 id="figura-5-del-manuscrito-ndsi-por-hora-y-por-momento">5. Figura 5
+del manuscrito (NDSI por hora y por momento)</h1>
+<div class="sourceCode" id="cb9"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a><span class="co"># Methods: Fig5_NDSI_diel.png</span></span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a><span class="co"># 1. Acoustic indices per 1-min recording (scikit-maad) on dates with satellite images; hour assigned from recording order (00:00 to 23:50 every 10 min), complete days only (144 recordings).</span></span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a><span class="co"># 2. Panel a: mean NDSI per site and hour (thin lines) and mean of the three sites of each type (thick line).</span></span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a><span class="co"># 3. Periods of the day from sunrise and sunset computed for 23.63 S, 64.6 W, UTC-3 (assumes recorder clocks in local time).</span></span>
+<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a><span class="co"># 4. Panel b: GAMM per period of the day, daily NDSI ~ type + s(days, by type), random site intercept and CAR1; mean BF minus NF difference per season with 95 % CI.</span></span>
+<span id="cb9-7"><a href="#cb9-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-8"><a href="#cb9-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-9"><a href="#cb9-9" aria-hidden="true" tabindex="-1"></a>  <span class="co"># 5.1. Panel a: NDSI medio por hora</span></span>
+<span id="cb9-10"><a href="#cb9-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-11"><a href="#cb9-11" aria-hidden="true" tabindex="-1"></a>sitio_h <span class="ot">&lt;-</span> largo <span class="sc">%&gt;%</span></span>
+<span id="cb9-12"><a href="#cb9-12" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(n_site <span class="sc">==</span> <span class="dv">144</span>) <span class="sc">%&gt;%</span></span>
+<span id="cb9-13"><a href="#cb9-13" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">h =</span> <span class="fu">floor</span>(hora)) <span class="sc">%&gt;%</span></span>
+<span id="cb9-14"><a href="#cb9-14" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(sitio, tipo, h) <span class="sc">%&gt;%</span></span>
+<span id="cb9-15"><a href="#cb9-15" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(<span class="at">NDSI =</span> <span class="fu">mean</span>(NDSI, <span class="at">na.rm =</span> <span class="cn">TRUE</span>), <span class="at">.groups =</span> <span class="st">&quot;drop&quot;</span>) <span class="sc">%&gt;%</span></span>
+<span id="cb9-16"><a href="#cb9-16" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">tipo =</span> <span class="fu">factor</span>(tipo, <span class="at">levels =</span> TIPOS))</span>
+<span id="cb9-17"><a href="#cb9-17" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-18"><a href="#cb9-18" aria-hidden="true" tabindex="-1"></a>tipo_h <span class="ot">&lt;-</span> sitio_h <span class="sc">%&gt;%</span></span>
+<span id="cb9-19"><a href="#cb9-19" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(tipo, h) <span class="sc">%&gt;%</span></span>
+<span id="cb9-20"><a href="#cb9-20" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(<span class="at">NDSI =</span> <span class="fu">mean</span>(NDSI), <span class="at">.groups =</span> <span class="st">&quot;drop&quot;</span>)</span>
+<span id="cb9-21"><a href="#cb9-21" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-22"><a href="#cb9-22" aria-hidden="true" tabindex="-1"></a>pa <span class="ot">&lt;-</span></span>
+<span id="cb9-23"><a href="#cb9-23" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-24"><a href="#cb9-24" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ggplot</span>() <span class="sc">+</span></span>
+<span id="cb9-25"><a href="#cb9-25" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-26"><a href="#cb9-26" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_hline</span>(<span class="at">yintercept =</span> <span class="dv">0</span>, <span class="at">colour =</span> <span class="st">&quot;grey60&quot;</span>, <span class="at">linewidth =</span> <span class="fl">0.3</span>) <span class="sc">+</span></span>
+<span id="cb9-27"><a href="#cb9-27" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-28"><a href="#cb9-28" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_line</span>(<span class="at">data =</span> sitio_h, <span class="fu">aes</span>(h <span class="sc">+</span> <span class="fl">0.5</span>, NDSI, <span class="at">colour =</span> tipo, <span class="at">group =</span> sitio), <span class="at">linewidth =</span> <span class="fl">0.3</span>, <span class="at">alpha =</span> <span class="fl">0.45</span>) <span class="sc">+</span></span>
+<span id="cb9-29"><a href="#cb9-29" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-30"><a href="#cb9-30" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_line</span>(<span class="at">data =</span> tipo_h, <span class="fu">aes</span>(h <span class="sc">+</span> <span class="fl">0.5</span>, NDSI, <span class="at">colour =</span> tipo), <span class="at">linewidth =</span> <span class="dv">1</span>) <span class="sc">+</span></span>
+<span id="cb9-31"><a href="#cb9-31" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-32"><a href="#cb9-32" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_colour_manual</span>(<span class="at">values =</span> COL_TIPO, <span class="at">name =</span> <span class="cn">NULL</span>) <span class="sc">+</span></span>
+<span id="cb9-33"><a href="#cb9-33" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-34"><a href="#cb9-34" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_x_continuous</span>(<span class="at">limits =</span> <span class="fu">c</span>(<span class="dv">0</span>, <span class="dv">24</span>), <span class="at">breaks =</span> <span class="fu">seq</span>(<span class="dv">0</span>, <span class="dv">24</span>, <span class="dv">6</span>), <span class="at">expand =</span> <span class="fu">c</span>(<span class="dv">0</span>, <span class="dv">0</span>)) <span class="sc">+</span></span>
+<span id="cb9-35"><a href="#cb9-35" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-36"><a href="#cb9-36" aria-hidden="true" tabindex="-1"></a>  <span class="fu">coord_cartesian</span>(<span class="at">ylim =</span> <span class="fu">c</span>(<span class="sc">-</span><span class="fl">0.8</span>, <span class="fl">0.98</span>)) <span class="sc">+</span></span>
+<span id="cb9-37"><a href="#cb9-37" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-38"><a href="#cb9-38" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">&quot;Local time (h)&quot;</span>, <span class="at">y =</span> <span class="st">&quot;NDSI (hourly mean)&quot;</span>, <span class="at">title =</span> <span class="st">&quot;BF has lower NDSI at all hours&quot;</span>, <span class="at">tag =</span> <span class="st">&quot;a&quot;</span>) <span class="sc">+</span></span>
+<span id="cb9-39"><a href="#cb9-39" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-40"><a href="#cb9-40" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme</span>(<span class="at">legend.position =</span> <span class="st">&quot;inside&quot;</span>,</span>
+<span id="cb9-41"><a href="#cb9-41" aria-hidden="true" tabindex="-1"></a>        <span class="at">legend.position.inside =</span> <span class="fu">c</span>(<span class="fl">0.5</span>, <span class="fl">0.95</span>),</span>
+<span id="cb9-42"><a href="#cb9-42" aria-hidden="true" tabindex="-1"></a>        <span class="at">legend.direction =</span> <span class="st">&quot;horizontal&quot;</span>)</span>
+<span id="cb9-43"><a href="#cb9-43" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-44"><a href="#cb9-44" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-45"><a href="#cb9-45" aria-hidden="true" tabindex="-1"></a>  <span class="co"># 5.2. Panel b: diferencia BF - NF por momento y período</span></span>
+<span id="cb9-46"><a href="#cb9-46" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-47"><a href="#cb9-47" aria-hidden="true" tabindex="-1"></a>mom    <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="at">noche =</span> <span class="st">&quot;Night&quot;</span>, <span class="at">amanecer =</span> <span class="st">&quot;Dawn&quot;</span>, <span class="at">dia =</span> <span class="st">&quot;Day&quot;</span>, <span class="at">atardecer =</span> <span class="st">&quot;Dusk&quot;</span>)</span>
+<span id="cb9-48"><a href="#cb9-48" aria-hidden="true" tabindex="-1"></a>per_en <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="st">`</span><span class="at">Dic-Ene</span><span class="st">`</span> <span class="ot">=</span> <span class="st">&quot;Dec-Jan&quot;</span>, <span class="st">`</span><span class="at">Feb-Mar</span><span class="st">`</span> <span class="ot">=</span> <span class="st">&quot;Feb-Mar&quot;</span>, <span class="st">`</span><span class="at">May-Ago</span><span class="st">`</span> <span class="ot">=</span> <span class="st">&quot;May-Aug&quot;</span>, <span class="st">`</span><span class="at">Sep-Nov</span><span class="st">`</span> <span class="ot">=</span> <span class="st">&quot;Sep-Nov&quot;</span>)</span>
+<span id="cb9-49"><a href="#cb9-49" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-50"><a href="#cb9-50" aria-hidden="true" tabindex="-1"></a>db <span class="ot">&lt;-</span> gamm_dif <span class="sc">%&gt;%</span></span>
+<span id="cb9-51"><a href="#cb9-51" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(indice <span class="sc">==</span> <span class="st">&quot;NDSI&quot;</span>, momento <span class="sc">%in%</span> <span class="fu">names</span>(mom)) <span class="sc">%&gt;%</span></span>
+<span id="cb9-52"><a href="#cb9-52" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">momento =</span> <span class="fu">factor</span>(mom[momento], <span class="at">levels =</span> mom),</span>
+<span id="cb9-53"><a href="#cb9-53" aria-hidden="true" tabindex="-1"></a>         <span class="at">periodo =</span> <span class="fu">factor</span>(per_en[periodo_anual], <span class="at">levels =</span> per_en))</span>
+<span id="cb9-54"><a href="#cb9-54" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-55"><a href="#cb9-55" aria-hidden="true" tabindex="-1"></a>pb <span class="ot">&lt;-</span></span>
+<span id="cb9-56"><a href="#cb9-56" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-57"><a href="#cb9-57" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ggplot</span>(<span class="at">data =</span> db, <span class="fu">aes</span>(momento, dif_BF_NF, <span class="at">colour =</span> periodo)) <span class="sc">+</span></span>
+<span id="cb9-58"><a href="#cb9-58" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-59"><a href="#cb9-59" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_hline</span>(<span class="at">yintercept =</span> <span class="dv">0</span>, <span class="at">colour =</span> <span class="st">&quot;grey60&quot;</span>, <span class="at">linewidth =</span> <span class="fl">0.3</span>) <span class="sc">+</span></span>
+<span id="cb9-60"><a href="#cb9-60" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-61"><a href="#cb9-61" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_pointrange</span>(<span class="fu">aes</span>(<span class="at">ymin =</span> IC95_inf, <span class="at">ymax =</span> IC95_sup),</span>
+<span id="cb9-62"><a href="#cb9-62" aria-hidden="true" tabindex="-1"></a>                  <span class="at">position =</span> <span class="fu">position_dodge</span>(<span class="at">width =</span> <span class="fl">0.65</span>), <span class="at">size =</span> <span class="fl">0.2</span>, <span class="at">linewidth =</span> <span class="fl">0.4</span>) <span class="sc">+</span></span>
+<span id="cb9-63"><a href="#cb9-63" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-64"><a href="#cb9-64" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_colour_manual</span>(<span class="at">values =</span> <span class="fu">c</span>(<span class="st">&quot;grey75&quot;</span>, <span class="st">&quot;grey55&quot;</span>, <span class="st">&quot;grey35&quot;</span>, <span class="st">&quot;grey10&quot;</span>), <span class="at">name =</span> <span class="cn">NULL</span>) <span class="sc">+</span></span>
+<span id="cb9-65"><a href="#cb9-65" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-66"><a href="#cb9-66" aria-hidden="true" tabindex="-1"></a>  <span class="fu">coord_cartesian</span>(<span class="at">ylim =</span> <span class="fu">c</span>(<span class="sc">-</span><span class="dv">1</span>, <span class="fl">0.55</span>)) <span class="sc">+</span></span>
+<span id="cb9-67"><a href="#cb9-67" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-68"><a href="#cb9-68" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="cn">NULL</span>, <span class="at">y =</span> <span class="st">&quot;NDSI difference (BF − NF)&quot;</span>, <span class="at">title =</span> <span class="st">&quot;BF − NF difference (GAMM, 95 % CI)&quot;</span>, <span class="at">tag =</span> <span class="st">&quot;b&quot;</span>) <span class="sc">+</span></span>
+<span id="cb9-69"><a href="#cb9-69" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-70"><a href="#cb9-70" aria-hidden="true" tabindex="-1"></a>  <span class="fu">guides</span>(<span class="at">colour =</span> <span class="fu">guide_legend</span>(<span class="at">nrow =</span> <span class="dv">1</span>, <span class="at">override.aes =</span> <span class="fu">list</span>(<span class="at">linewidth =</span> <span class="fl">0.4</span>, <span class="at">size =</span> <span class="fl">0.2</span>))) <span class="sc">+</span></span>
+<span id="cb9-71"><a href="#cb9-71" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-72"><a href="#cb9-72" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme</span>(<span class="at">legend.position =</span> <span class="st">&quot;top&quot;</span>,</span>
+<span id="cb9-73"><a href="#cb9-73" aria-hidden="true" tabindex="-1"></a>        <span class="at">legend.text =</span> <span class="fu">element_text</span>(<span class="at">size =</span> <span class="dv">7</span>),</span>
+<span id="cb9-74"><a href="#cb9-74" aria-hidden="true" tabindex="-1"></a>        <span class="at">legend.key.width =</span> <span class="fu">unit</span>(<span class="fl">2.5</span>, <span class="st">&quot;mm&quot;</span>),</span>
+<span id="cb9-75"><a href="#cb9-75" aria-hidden="true" tabindex="-1"></a>        <span class="at">legend.margin =</span> <span class="fu">margin</span>(<span class="dv">0</span>, <span class="dv">0</span>, <span class="sc">-</span><span class="dv">4</span>, <span class="dv">0</span>),</span>
+<span id="cb9-76"><a href="#cb9-76" aria-hidden="true" tabindex="-1"></a>        <span class="at">legend.box.spacing =</span> <span class="fu">unit</span>(<span class="dv">1</span>, <span class="st">&quot;mm&quot;</span>))</span>
+<span id="cb9-77"><a href="#cb9-77" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-78"><a href="#cb9-78" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-79"><a href="#cb9-79" aria-hidden="true" tabindex="-1"></a>  <span class="co"># 5.3. Figura compuesta</span></span>
+<span id="cb9-80"><a href="#cb9-80" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-81"><a href="#cb9-81" aria-hidden="true" tabindex="-1"></a>fig5 <span class="ot">&lt;-</span> pa <span class="sc">+</span> pb <span class="sc">+</span> <span class="fu">plot_layout</span>(<span class="at">widths =</span> <span class="fu">c</span>(<span class="fl">1.35</span>, <span class="dv">1</span>))</span>
+<span id="cb9-82"><a href="#cb9-82" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-83"><a href="#cb9-83" aria-hidden="true" tabindex="-1"></a><span class="fu">guardar_fig</span>(fig5, <span class="st">&quot;Fig5_NDSI_diel.png&quot;</span>, <span class="at">alto_mm =</span> <span class="dv">74</span>)</span>
+<span id="cb9-84"><a href="#cb9-84" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-85"><a href="#cb9-85" aria-hidden="true" tabindex="-1"></a>fig5</span></code></pre></div>
+<h1 id="salidas">6. Salidas</h1>
+<ul>
+<li><code>salidas/acustica/acusticos_por_grabacion.csv</code></li>
+<li><code>salidas/acustica/acusticos_por_periodo_diario.csv</code></li>
+<li><code>salidas/acustica/contrastes_diarios_por_sitio.csv</code></li>
+<li><code>salidas/acustica/gamm_por_momento_del_dia.csv</code>,
+<code>gamm_dif_BF_NF_por_periodo.csv</code></li>
+<li><code>salidas/figuras/Fig5_NDSI_diel.png</code></li>
+</ul>
+<div class="sourceCode" id="cb10"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a><span class="fu">sessionInfo</span>()</span></code></pre></div>
+</body>
+</html>
